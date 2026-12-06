@@ -54,6 +54,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "fbc1e2ca-7e53-4339-a20c-05672048194d"
+      }
+    },
+    "owner": "thesaifalitai"
   }
 }
