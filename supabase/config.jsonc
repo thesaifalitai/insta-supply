@@ -453,7 +453,8 @@
   // Stripe's signature, and process-refunds only works through already-queued refunds.
   "functions": {
     "stripe-webhook": { "verify_jwt": false },
-    "process-refunds": { "verify_jwt": false }
+    "process-refunds": { "verify_jwt": false },
+    "send-push": { "verify_jwt": false }
   },
   "edge_runtime": {
     "enabled": true,
