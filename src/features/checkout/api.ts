@@ -1,5 +1,5 @@
 import { useStripe } from '@stripe/stripe-react-native';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
 import type { CartLine } from '@/features/cart/cart';
@@ -61,10 +61,26 @@ const OrderSchema = z.object({
   id: z.uuid(),
   status: z.string(),
   total_cents: z.number().int(),
+  delivered_at: z.string().nullable(),
   order_parts: z.array(
-    z.object({ id: z.uuid(), status: z.string(), shops: z.object({ name: z.string() }) }),
+    z.object({
+      id: z.uuid(),
+      status: z.string(),
+      shops: z.object({ name: z.string() }),
+      order_items: z.array(
+        z.object({
+          id: z.uuid(),
+          name: z.string(),
+          quantity: z.number().int(),
+          refunded: z.boolean(),
+          flag: z.string().nullable(),
+        }),
+      ),
+    }),
   ),
+  claims: z.array(z.object({ item_id: z.uuid(), status: z.string() })),
 });
+export type CustomerOrder = z.infer<typeof OrderSchema>;
 
 /** The customer's view of one order. Polls until Realtime tracking lands (step 10). */
 export function useOrder(orderId: string) {
@@ -74,11 +90,30 @@ export function useOrder(orderId: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('orders')
-        .select('id, status, total_cents, order_parts(id, status, shops(name))')
+        .select(
+          'id, status, total_cents, delivered_at, ' +
+            'order_parts(id, status, shops(name), order_items(id, name, quantity, refunded, flag)), ' +
+            'claims(item_id, status)',
+        )
         .eq('id', orderId)
         .single();
       if (error) throw error;
       return OrderSchema.parse(data);
     },
+  });
+}
+
+/** Report a missing or wrong item; open for 24 hours after delivery. */
+export function useCreateClaim() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (args: { itemId: string; kind: 'missing' | 'wrong' }) => {
+      const { error } = await supabase.rpc('create_claim', {
+        p_item: args.itemId,
+        p_kind: args.kind,
+      });
+      if (error) throw error;
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['order'] }),
   });
 }

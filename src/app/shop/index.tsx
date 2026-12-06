@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Link, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -16,10 +16,15 @@ export default function ShopHome() {
       <Stack.Screen
         options={{
           title: 'Orders',
-          headerRight: () => (
+          headerLeft: () => (
             <Pressable accessibilityRole="button" onPress={signOut}>
               <Text style={styles.link}>Sign out</Text>
             </Pressable>
+          ),
+          headerRight: () => (
+            <Link href="/shop/money" style={styles.link}>
+              Money
+            </Link>
           ),
         }}
       />

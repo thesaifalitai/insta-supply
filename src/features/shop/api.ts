@@ -58,3 +58,61 @@ export function useRespond() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['shop-parts'] }),
   });
 }
+
+const LedgerSchema = z.object({
+  id: z.number().int(),
+  kind: z.string(),
+  amount_cents: z.number().int(),
+  created_at: z.string(),
+});
+const ClaimSchema = z.object({
+  id: z.uuid(),
+  kind: z.string(),
+  status: z.string(),
+  note: z.string().nullable(),
+  created_at: z.string(),
+  order_items: z.object({ name: z.string(), quantity: z.number().int() }),
+});
+export type ShopClaim = z.infer<typeof ClaimSchema>;
+
+/** What the shop is owed (append-only ledger) and its claims. RLS: own rows only. */
+export function useShopMoney() {
+  return useQuery({
+    queryKey: ['shop-money'],
+    refetchInterval: 15000,
+    queryFn: async () => {
+      const [ledger, claims] = await Promise.all([
+        supabase
+          .from('ledger_entries')
+          .select('id, kind, amount_cents, created_at')
+          .order('id', { ascending: false })
+          .limit(100),
+        supabase
+          .from('claims')
+          .select('id, kind, status, note, created_at, order_items(name, quantity)')
+          .order('created_at', { ascending: false })
+          .limit(50),
+      ]);
+      if (ledger.error) throw ledger.error;
+      if (claims.error) throw claims.error;
+      return {
+        ledger: z.array(LedgerSchema).parse(ledger.data),
+        claims: z.array(ClaimSchema).parse(claims.data),
+      };
+    },
+  });
+}
+
+export function useRespondClaim() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (args: { claimId: string; confirm: boolean }) => {
+      const { error } = await supabase.rpc('respond_claim', {
+        p_claim: args.claimId,
+        p_confirm: args.confirm,
+      });
+      if (error) throw error;
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['shop-money'] }),
+  });
+}
