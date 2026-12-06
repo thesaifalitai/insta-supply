@@ -17,14 +17,21 @@ Draft for the engineer to rewrite in their own words before committing. Each lin
 ## Orders and shops
 - **Shop doesn't answer:** after 10 minutes its part expires, is refunded, and the rest continues. *Why:* enough time to check stock without stalling the order.
 - **Customer cancels:** full refund until a driver is assigned; blocked after that. *Considered:* cancel until first shop accepts. *Why:* once a driver is on the way, cancelling wastes the trip and packed goods.
+- **Two customers want the last unit:** stock is reserved in the database the moment the customer taps Pay, before any charge; the second customer is told it's gone and is never charged. If the payment fails, or it's still unpaid after 10 minutes, the stock is released. *Why:* nobody is charged for something that can't be supplied.
+- **Paid after the 10-minute hold, item gone:** the order is cancelled and fully refunded.
 - **Price or stock changes:** the server re-checks live prices and stock at checkout; if anything changed, payment stops and the customer confirms the new cart. *Why:* totals from the phone are never trusted.
 
 ## Drivers and delivery
 - **Getting a driver:** once every shop has answered and at least one accepted, the job goes to online drivers; the first to accept gets it (enforced in the database). *Considered:* auto-assigning the nearest driver. *Why:* no trips to shops that said no, and no double assignment.
 - **No driver:** after 20 minutes waiting, the order is cancelled and fully refunded. *Why:* the customer isn't left waiting forever.
+- **One order at a time:** a driver can hold only one active order (picking up or out for delivery). *Why:* keeps every pickup and drop-off on one clear route.
+- **Wrong pickup code:** 5 tries per shop; the 5th wrong code fails that pickup and refunds its items. *Why:* a 4-digit code can't be guessed by brute force.
 - **Part not ready at the shop:** the driver waits up to 5 minutes, then marks the pickup failed; that part is refunded and the driver moves on. *Why:* one slow shop doesn't hold up the rest.
-- **Driver drops out mid-route:** parts not yet collected go back to the job board for another driver (or are refunded); items already with the driver are flagged for manual recovery and refunded; shops stay paid. *Why:* avoids driver-to-driver handoffs in the app. There is no admin login: those parts are marked `needs_recovery` in the database and the platform operator resolves them from the Supabase dashboard, so the app keeps exactly three roles.
+- **Driver drops out mid-route:** parts not yet collected go back to the job board with a new 20-minute wait, and are cancelled and refunded if nobody takes them (plus the delivery fee if nothing was delivered); items already with the driver are flagged for manual recovery and refunded; shops stay paid. *Why:* avoids driver-to-driver handoffs in the app. There is no admin login: those parts are marked `needs_recovery` in the database and the platform operator resolves them from the Supabase dashboard, so the app keeps exactly three roles.
 - **Customer absent or refuses:** the driver waits 5 minutes and tries to make contact; a no-show or refusal of good items means delivery failed, with no refund and shops paid; wrong or damaged items are refunded. *Why:* shops and drivers don't carry the cost of no-shows.
+
+## Accounts
+- **Who can create an account:** anyone can sign up in the app as a customer; the database always assigns the customer role and ignores any role the app sends. Shop and driver accounts are created only by the platform operator (seed or Supabase dashboard). *Why:* shops and drivers must be vetted before they receive orders or payouts.
 
 ## Who sees what
 - **Shops:** only their own part (items, quantities, order ID, customer first name or initial, pickup code); never the address, phone, email, payment or other shops' items.
