@@ -12,6 +12,11 @@ export default function CustomerHome() {
       <Stack.Screen
         options={{
           title: 'Shops',
+          headerTitle: () => (
+            <Link href="/customer/orders" style={styles.link}>
+              Shops · My orders
+            </Link>
+          ),
           headerLeft: () => (
             <Pressable accessibilityRole="button" onPress={signOut}>
               <Text style={styles.link}>Sign out</Text>

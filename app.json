@@ -37,6 +37,12 @@
         {
           "enableGooglePay": false
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "InstaSupply shares your location with the customer while you deliver their order."
+        }
       ]
     ],
     "experiments": {

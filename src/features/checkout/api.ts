@@ -61,17 +61,20 @@ const OrderSchema = z.object({
   id: z.uuid(),
   status: z.string(),
   total_cents: z.number().int(),
+  delivery_fee_cents: z.number().int(),
   delivered_at: z.string().nullable(),
   order_parts: z.array(
     z.object({
       id: z.uuid(),
       status: z.string(),
+      arrived_at: z.string().nullable(),
       shops: z.object({ name: z.string() }),
       order_items: z.array(
         z.object({
           id: z.uuid(),
           name: z.string(),
           quantity: z.number().int(),
+          unit_price_cents: z.number().int(),
           refunded: z.boolean(),
           flag: z.string().nullable(),
         }),
@@ -79,6 +82,9 @@ const OrderSchema = z.object({
     }),
   ),
   claims: z.array(z.object({ item_id: z.uuid(), status: z.string() })),
+  refunds: z.array(
+    z.object({ amount_cents: z.number().int(), reason: z.string(), status: z.string() }),
+  ),
 });
 export type CustomerOrder = z.infer<typeof OrderSchema>;
 
@@ -91,9 +97,10 @@ export function useOrder(orderId: string) {
       const { data, error } = await supabase
         .from('orders')
         .select(
-          'id, status, total_cents, delivered_at, ' +
-            'order_parts(id, status, shops(name), order_items(id, name, quantity, refunded, flag)), ' +
-            'claims(item_id, status)',
+          'id, status, total_cents, delivery_fee_cents, delivered_at, ' +
+            'order_parts(id, status, arrived_at, shops(name), ' +
+            'order_items(id, name, quantity, unit_price_cents, refunded, flag)), ' +
+            'claims(item_id, status), refunds(amount_cents, reason, status)',
         )
         .eq('id', orderId)
         .single();
@@ -115,5 +122,26 @@ export function useCreateClaim() {
       if (error) throw error;
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['order'] }),
+  });
+}
+
+const DriverSchema = z.object({
+  first_name: z.string(),
+  lat: z.number().nullable(),
+  lng: z.number().nullable(),
+  updated_at: z.string().nullable(),
+});
+
+/** The assigned driver's first name and live position, only while the order is in progress (Q19). */
+export function useOrderDriver(orderId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['order-driver', orderId],
+    enabled,
+    refetchInterval: 5000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('my_order_driver', { p_order: orderId });
+      if (error) throw error;
+      return z.array(DriverSchema).parse(data)[0] ?? null;
+    },
   });
 }

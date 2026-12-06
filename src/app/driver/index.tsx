@@ -20,6 +20,7 @@ import {
   useJobBoard,
 } from '@/features/driver/api';
 import { attemptsLeft, formatWait, waitLeft } from '@/features/driver/rules';
+import { useShareLocation } from '@/features/driver/use-share-location';
 import { signOut } from '@/lib/auth';
 
 type Action = ReturnType<typeof useDriverAction>;
@@ -93,6 +94,7 @@ function useNow() {
 
 function ActiveOrderView({ order, action }: { order: ActiveOrder; action: Action }) {
   const now = useNow();
+  const location = useShareLocation(true);
   const run = (fn: string, args: Record<string, unknown>, onDone?: (data: unknown) => void) =>
     action.mutate(
       { fn, args },
@@ -116,6 +118,11 @@ function ActiveOrderView({ order, action }: { order: ActiveOrder; action: Action
   return (
     <ScrollView contentContainerStyle={styles.list}>
       <Text style={styles.status}>{order.status.replaceAll('_', ' ')}</Text>
+      {location.denied ? (
+        <Text style={styles.warning}>
+          {"Location is off. The customer can't see you coming; turn it on in Settings."}
+        </Text>
+      ) : null}
 
       {order.order_parts.map((part) => (
         <PartStop key={part.id} part={part} now={now} run={run} busy={action.isPending} />
@@ -332,4 +339,5 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.4 },
   dropButton: { padding: 12, alignItems: 'center' },
   dropText: { color: '#b00020' },
+  warning: { color: '#b00020' },
 });
