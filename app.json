@@ -43,6 +43,12 @@
         {
           "locationWhenInUsePermission": "InstaSupply shares your location with the customer while you deliver their order."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#208AEF"
+        }
       ]
     ],
     "experiments": {

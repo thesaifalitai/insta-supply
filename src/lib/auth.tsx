@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 
+import { unregisterPush } from './push';
 import { supabase } from './supabase';
 
 export const RoleSchema = z.enum(['customer', 'shop', 'driver']);
@@ -64,4 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export const useAuth = () => useContext(AuthContext);
 
-export const signOut = () => supabase.auth.signOut();
+export async function signOut() {
+  // Stop pushes to this device first; never block sign-out on it.
+  await unregisterPush().catch(() => undefined);
+  return supabase.auth.signOut();
+}

@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { usePushRegistration } from '@/lib/push';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -17,6 +18,7 @@ const queryClient = new QueryClient();
  */
 function RootNavigator() {
   const { loading, session, profile } = useAuth();
+  usePushRegistration(Boolean(session));
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
