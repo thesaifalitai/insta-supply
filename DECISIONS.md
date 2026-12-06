@@ -1,0 +1,38 @@
+# InstaSupply — Decisions
+
+Draft for the engineer to rewrite in their own words before committing. Each line: **decision**, *considered*, why.
+Items marked **OPEN** still need the engineer's answer.
+
+## Money
+- **Charging:** card charged in full when the customer taps Pay (Stripe test mode); anything dropped later is refunded through Stripe. *Considered:* holding the money and capturing after shops confirm. *Why:* keeps checkout simple across several shops, and refunds can happen more than once, at any stage.
+- **Shop rejects its part:** only that part is dropped and refunded; the other shops' parts are still delivered. *Considered:* cancelling the whole order. *Why:* the customer shouldn't lose items from shops that said yes.
+- **Shop has only some items:** shop accepts what it has, marks the rest unavailable, customer is refunded the difference automatically. *Considered:* all-or-nothing per shop; asking the customer to approve. *Why:* customer gets what's in stock without waiting.
+- **Payment fails or the app loses contact:** order starts as `pending_payment`; a failed payment can be retried; Stripe's webhook decides when an order is paid, and the app catches up when it reconnects. *Why:* a dropped phone connection never loses a paid order.
+- **Delivery fee:** one flat fee of 5 per order (**OPEN: which currency?**), kept if at least one shop delivers, refunded in full only if every shop drops. *Considered:* a fee per shop. *Why:* the driver still makes the trip.
+
+## What each shop is owed
+- **When a shop is owed:** at confirmed handover to the driver, recorded as an entry that is never edited, only added to. *Considered:* owed at acceptance, reversed later. *Why:* a shop is credited only once goods leave the shop.
+- **What "handed over" means:** the driver enters a 4-digit code shown on the shop's screen. *Considered:* the driver tapping "picked up" alone. *Why:* both sides must take part, so neither can claim a handover alone.
+- **Missing, damaged or refused items:** missing items the shop got wrong are taken off what the shop is owed; damage in transit, or a customer refusing good items, still pays the shop in full. *Why:* shops answer for packing, not for transit or no-shows. **OPEN: who reports missing or wrong items, and up to when?**
+
+## Orders and shops
+- **Shop doesn't answer:** after 10 minutes its part expires, is refunded, and the rest continues. *Why:* enough time to check stock without stalling the order.
+- **Customer cancels:** full refund until a driver is assigned; blocked after that. *Considered:* cancel until first shop accepts. *Why:* once a driver is on the way, cancelling wastes the trip and packed goods.
+- **Price or stock changes:** the server re-checks live prices and stock at checkout; if anything changed, payment stops and the customer confirms the new cart. *Why:* totals from the phone are never trusted.
+
+## Drivers and delivery
+- **Getting a driver:** once every shop has answered and at least one accepted, the job goes to online drivers; the first to accept gets it (enforced in the database). *Considered:* auto-assigning the nearest driver. *Why:* no trips to shops that said no, and no double assignment.
+- **No driver:** after 20 minutes waiting, the order is cancelled and fully refunded. *Why:* the customer isn't left waiting forever.
+- **Part not ready at the shop:** the driver waits up to 5 minutes, then marks the pickup failed; that part is refunded and the driver moves on. *Why:* one slow shop doesn't hold up the rest.
+- **Driver drops out mid-route:** parts not yet collected go back to the job board for another driver (or are refunded); items already with the driver are flagged for manual recovery and refunded; shops stay paid. *Why:* avoids driver-to-driver handoffs in the app. **OPEN: who does "manual recovery" — is there an admin role, given the test logins are only customers, shops and drivers?**
+- **Customer absent or refuses:** the driver waits 5 minutes and tries to make contact; a no-show or refusal of good items means delivery failed, with no refund and shops paid; wrong or damaged items are refunded. *Why:* shops and drivers don't carry the cost of no-shows.
+
+## Who sees what
+- **Shops:** only their own part (items, quantities, order ID, customer first name or initial, pickup code); never the address, phone, email, payment or other shops' items.
+- **Drivers:** before accepting, shop names and areas, number of stops, drop-off area; from accepting until delivery, shop addresses, item lists, customer address and phone; after delivery, address and phone hidden.
+- **Customers:** shop names, items and each shop's status; from driver assignment to delivery, the driver's first name and live location.
+*Why:* each person sees only what they need, and only while they need it. Enforced with Row Level Security in the database.
+
+## What the customer sees
+- **Steps:** Paid → Waiting for shops (each shop Pending / Accepted / Rejected) → Driver assigned → Picking up (stop by stop) → Out for delivery (live map) → Delivered / Partially delivered.
+- **When part isn't coming:** a push notification and an in-app banner naming the shop, the items and the refund. The receipt groups items by shop with Fulfilled or Cancelled/Refunded, the original charge, refunds, delivery fee and net amount paid.
