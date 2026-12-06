@@ -10,8 +10,8 @@ jobs:
     name: Typecheck, lint, test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -19,3 +19,16 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test -- --ci
+
+  database:
+    name: Database rules (pgTAP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      # Starts a local Postgres with every migration and the seed applied.
+      - run: supabase db start
+      # Runs supabase/tests/database/*.test.sql: one file per "must always be true" rule.
+      - run: supabase test db
