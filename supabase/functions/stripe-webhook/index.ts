@@ -5,8 +5,11 @@ import Stripe from 'npm:stripe@23';
 import { admin, json, stripe } from '../_shared/clients.ts';
 
 const cryptoProvider = Stripe.createSubtleCryptoProvider();
+// Without a secret anyone could sign events with an empty key, so refuse everything.
+const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
 
 Deno.serve(async (req) => {
+  if (!webhookSecret) return json({ error: 'webhook secret not configured' }, 500);
   const signature = req.headers.get('Stripe-Signature');
   if (!signature) return json({ error: 'missing signature' }, 400);
 
@@ -16,7 +19,7 @@ Deno.serve(async (req) => {
     event = await stripe.webhooks.constructEventAsync(
       body,
       signature,
-      Deno.env.get('STRIPE_WEBHOOK_SECRET') ?? '',
+      webhookSecret,
       undefined,
       cryptoProvider,
     );

@@ -38,6 +38,8 @@ npm run check             # typecheck + lint + app tests (same as CI)
 - `GOOGLE_MAPS_API_KEY`: Android Maps SDK key, used for the live driver map.
 
 The card form needs a development build or the APK; it does not run in Expo Go.
+The APK build skips Android's release lint step (`eas.json`): Stripe's issuing add-on lists
+Google's private tap-and-pay SDK for lint only, and the public Maven repositories don't have it.
 
 ### Backend
 
@@ -119,14 +121,15 @@ Each rule has its own pgTAP file in `supabase/tests/database/`. The tests run as
 signed-in roles (customer, shop, driver), so row level security and the checks inside each
 function decide every result, the same way they do for the app. CI runs them on every push
 against a fresh database built from the migrations (`Database rules (pgTAP)` job; first run:
-Files=4, Tests=44, Result: PASS). They were
-also run against the hosted database inside a rolled-back transaction: 44 of 44 pass.
+Files=4, Tests=44, Result: PASS; 45 after the review fixes). They were
+also run against the hosted database inside a rolled-back transaction: 45 of 45 pass.
 
-**1. Nobody pays for something they do not receive** (`01_nobody_pays.test.sql`, 9 checks)
+**1. Nobody pays for something they do not receive** (`01_nobody_pays.test.sql`, 10 checks)
 - An item the shop marks unavailable, a part the shop rejects, and an item damaged at the door
   each queue a refund for exactly that amount.
 - After a partly fulfilled order, charge minus refunds equals the items that arrived plus the fee.
 - When nothing usable arrives, or no shop accepts, the delivery fee is refunded too.
+- An item flagged twice at the door is refused rather than refunded twice.
 - Refunds can never add up to more than the charge; the database refuses.
 - A customer cannot mark their own order paid.
 

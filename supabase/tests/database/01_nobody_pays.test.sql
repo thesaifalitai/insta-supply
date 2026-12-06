@@ -3,7 +3,7 @@
 -- refund for it, and the delivery fee comes back when nothing at all is delivered.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(10);
 
 create function pg_temp.login(p_user text) returns void language sql as $$
   select set_config('request.jwt.claims',
@@ -73,6 +73,9 @@ reset role;
 select set_config('test.code', (select pickup_code from public.part_codes where part_id = 'bbbbbbbb-0000-4000-a000-000000000001'), true);
 set local role authenticated;
 select ok(public.confirm_pickup('bbbbbbbb-0000-4000-a000-000000000001', current_setting('test.code')), 'right code collects the part');
+select throws_ok($$ select public.complete_delivery('aaaaaaaa-0000-4000-a000-000000000001',
+  '[{"item_id":"cccccccc-0000-4000-a000-000000000001","flag":"damaged"},{"item_id":"cccccccc-0000-4000-a000-000000000001","flag":"damaged"}]') $$,
+  '22023', null, 'an item flagged twice at the door is refused, not refunded twice');
 select public.complete_delivery('aaaaaaaa-0000-4000-a000-000000000001');
 reset role;
 select is(pg_temp.net_paid('aaaaaaaa-0000-4000-a000-000000000001'),

@@ -24,18 +24,20 @@ Deno.serve(async () => {
     })),
   );
 
+  // Expo accepts at most 100 messages per request.
   const deadTokens: string[] = [];
-  if (messages.length > 0) {
+  for (let start = 0; start < messages.length; start += 100) {
+    const batch = messages.slice(start, start + 100);
     const res = await fetch(EXPO_PUSH_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(messages),
+      body: JSON.stringify(batch),
     });
     if (!res.ok) return json({ error: `expo push ${res.status}` }, 502); // retried next run
     const tickets = ((await res.json()).data ?? []) as Ticket[];
     tickets.forEach((t, i) => {
       if (t.status === 'error' && t.details?.error === 'DeviceNotRegistered') {
-        deadTokens.push(messages[i].to);
+        deadTokens.push(batch[i].to);
       }
     });
   }
