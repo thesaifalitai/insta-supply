@@ -23,6 +23,13 @@ Deno.serve(async (req) => {
     return json({ error: 'order is already paid or closed' }, 409);
   }
 
+  // Last-unit rule: hold the stock before showing the payment sheet. On a first
+  // attempt create_order already reserved it; on a retry it may have been released.
+  const { error: stockError } = await admin.rpc('reserve_stock_for_payment', { p_order: order.id });
+  if (stockError) {
+    return json({ error: stockError.message, code: stockError.hint ?? 'reserve_failed' }, 409);
+  }
+
   if (order.stripe_payment_intent_id) {
     const existing = await stripe.paymentIntents.retrieve(order.stripe_payment_intent_id);
     if (existing.status !== 'canceled' && existing.status !== 'succeeded') {

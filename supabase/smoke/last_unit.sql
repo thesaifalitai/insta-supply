@@ -1,0 +1,38 @@
+-- Last-unit reservation rules, rolled back at the end.
+-- Run: supabase db query --remote --yes -f supabase/smoke/last_unit.sql
+begin;
+create temp table out (step text, ok text); grant all on out to authenticated;
+create temp table ids (who text, id uuid); grant all on ids to authenticated;
+update public.products set stock = 1 where id = '20000000-0000-4000-a000-000000000101';
+create temp table price as select price_cents + 500 as total from public.products where id='20000000-0000-4000-a000-000000000101';
+grant select on price to authenticated;
+create function pg_temp.stock() returns text language sql as $$ select stock::text from public.products where id='20000000-0000-4000-a000-000000000101' $$;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-a000-000000000c01","role":"authenticated"}',true);
+insert into ids select 'c1', public.create_order('[{"product_id":"20000000-0000-4000-a000-000000000101","quantity":1}]','1 Test St','Annex','5550100',(select total from price));
+insert into out select '1. customer1 reserves last unit, stock now', pg_temp.stock();
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-a000-000000000c02","role":"authenticated"}',true);
+do $$ begin perform public.create_order('[{"product_id":"20000000-0000-4000-a000-000000000101","quantity":1}]','2 Test St','Annex','5550101',(select total from price));
+  insert into out values ('2. customer2','WRONGLY ALLOWED');
+exception when others then insert into out values ('2. customer2 blocked before paying', sqlerrm); end $$;
+reset role;
+update public.orders set stripe_payment_intent_id='pi_c1' where id=(select id from ids where who='c1');
+select public.mark_order_payment_failed('pi_c1');
+insert into out select '3. customer1 payment fails, stock back to', pg_temp.stock();
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-a000-000000000c02","role":"authenticated"}',true);
+insert into ids select 'c2', public.create_order('[{"product_id":"20000000-0000-4000-a000-000000000101","quantity":1}]','2 Test St','Annex','5550101',(select total from price));
+insert into out select '4. customer2 now reserves, stock', pg_temp.stock();
+reset role;
+do $$ begin perform public.reserve_stock_for_payment((select id from ids where who='c1'));
+  insert into out values ('5. customer1 retry','WRONGLY ALLOWED');
+exception when others then insert into out values ('5. customer1 retry refused', sqlerrm); end $$;
+update public.orders set reserved_until = now() - interval '1 minute', stripe_payment_intent_id='pi_c2' where id=(select id from ids where who='c2');
+select private.release_expired_reservations();
+insert into out select '6. customer2 unpaid 10 min, stock back to', pg_temp.stock();
+select public.mark_order_paid('pi_c2', (select total from price));
+insert into out select '7. customer2 pays late, stock still free: status/stock', (select status::text from public.orders where id=(select id from ids where who='c2'))||' / '||pg_temp.stock();
+select public.mark_order_paid('pi_c1', (select total from price));
+insert into out select '8. customer1 pays late, no stock left: status/refunded', (select status::text from public.orders where id=(select id from ids where who='c1'))||' / '||(select sum(amount_cents) from public.refunds where order_id=(select id from ids where who='c1'))||' of '||(select total from price);
+select * from out order by step;
+rollback;

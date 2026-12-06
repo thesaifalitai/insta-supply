@@ -36,7 +36,12 @@ export function usePayOrder() {
     const { data, error } = await supabase.functions.invoke('create-payment-intent', {
       body: { order_id: orderId },
     });
-    if (error) throw error;
+    if (error) {
+      // Show the function's own message (e.g. stock gone on retry) instead of a
+      // generic "non-2xx" error.
+      const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
+      throw new Error(body?.error ?? error.message);
+    }
     const { client_secret } = z.object({ client_secret: z.string() }).parse(data);
     const init = await initPaymentSheet({
       merchantDisplayName: 'InstaSupply',
