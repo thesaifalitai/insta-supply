@@ -28,7 +28,7 @@ export type ShopPart = z.infer<typeof PartSchema>;
 export function useShopParts() {
   return useQuery({
     queryKey: ['shop-parts'],
-    refetchInterval: 5000, // replaced by Realtime with tracking (step 10)
+    refetchInterval: 5000, // polling; see README "What is not finished"
     queryFn: async () => {
       const { data, error } = await supabase
         .from('order_parts')

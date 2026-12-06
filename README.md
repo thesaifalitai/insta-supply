@@ -4,12 +4,172 @@ A local marketplace app: many independent shops, one cart, one payment, one driv
 Built for the InstaSupply developer build test with Expo (SDK 58) and Supabase.
 
 - Product decisions: [DECISIONS.md](DECISIONS.md)
-- Setup steps, database schema, proof of the four rules and what is not finished: added as the build progresses.
+- Proof that the four "must always be true" rules hold: [below](#proof-the-four-rules)
+- What is not finished: [below](#what-is-not-finished)
 
-## Development
+## Test logins
+
+All seven accounts use the password `InstaTest!2026`.
+
+| Role | Email |
+| --- | --- |
+| Customer | customer1@instasupply.test, customer2@instasupply.test |
+| Shop | grocer@instasupply.test, pharmacy@instasupply.test, petshop@instasupply.test |
+| Driver | driver1@instasupply.test, driver2@instasupply.test |
+
+Anyone can also sign up in the app; a new account is always a customer.
+Stripe is in test mode: pay with card `4242 4242 4242 4242`, any future date, any CVC.
+
+## Setup
+
+You need Node 22, the Supabase CLI (3.5.0) and, for the Android build, an Expo account.
 
 ```bash
 npm install
-npm start          # Expo dev server
-npm run check      # typecheck + lint + tests (same as CI)
+cp .env.example .env      # fill in the values below
+npm start                 # Expo dev server
+npm run check             # typecheck + lint + app tests (same as CI)
 ```
+
+`.env` holds only public values:
+
+- `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: from the Supabase project.
+- `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`: a `pk_test_` key.
+- `GOOGLE_MAPS_API_KEY`: Android Maps SDK key, used for the live driver map.
+
+The card form needs a development build or the APK; it does not run in Expo Go.
+
+### Backend
+
+```bash
+supabase link --project-ref <ref>
+supabase db push                      # every migration in supabase/migrations
+supabase db query -f supabase/seed.sql   # the seven test accounts, shops and products
+supabase functions deploy --use-api   # the four Edge Functions
+scripts/setup-stripe.sh               # creates the Stripe webhook, stores both Stripe secrets
+```
+
+The Stripe secret key and webhook secret live only in Supabase secrets, never in the app or the repo.
+
+### Running a local database and its tests
+
+```bash
+supabase db start     # local Postgres (needs Docker) with migrations and seed applied
+supabase test db      # supabase/tests/database/*.test.sql
+```
+
+`supabase/smoke/*.sql` are longer scenario scripts (checkout, last unit in stock, driver
+rules, claims, tracking, push). Each runs inside a transaction that is rolled back, so they are
+safe to run against the hosted database: `supabase db query --remote -f supabase/smoke/<file>.sql`.
+
+## How it fits together
+
+```
+App (Expo Router, react-query)
+  │  reads: tables, filtered by row level security
+  │  writes: only through Postgres functions (rpc) that check who is calling
+  ▼
+Supabase Postgres ──pg_cron──► timers, refunds, push queue
+  ▲                         │
+  │ webhook                 ▼
+Stripe ◄── Edge Functions: create-payment-intent, stripe-webhook, process-refunds, send-push
+```
+
+- The app never writes a table directly. Every change (place an order, accept a part, claim a
+  job, confirm a pickup code, report a claim) is a `security definer` function that checks the
+  caller's role and the order's state, then changes everything in one transaction.
+- Prices and totals are worked out in the database, never trusted from the phone.
+- Money moves through Stripe only. The database queues refunds; an Edge Function sends them to
+  Stripe with an idempotency key, so a retry can never refund twice.
+- Screens poll every 5 seconds while something can change.
+
+### Database schema
+
+| Table | What it holds |
+| --- | --- |
+| `profiles` | One row per account with its role: customer, shop or driver. |
+| `shops`, `shop_locations` | Each shop, its owner account and where it is. |
+| `products` | What a shop sells: price in cents, stock, and stock held for unpaid orders. |
+| `orders` | One per checkout: customer, address, items total, delivery fee, Stripe payment, status, driver, deadlines. |
+| `order_parts` | The slice of an order that one shop handles, with its own status (pending, accepted, rejected, picked up, delivered…). |
+| `part_codes` | The pickup code for a part. Only that shop can read it; the driver must type it. |
+| `order_items` | The lines of a part, priced at checkout, with a refunded flag and why (unavailable, wrong, damaged, missing). |
+| `refunds` | Every refund owed to a customer, its reason, and whether Stripe has sent it. |
+| `ledger_entries` | What each shop is owed: a credit at handover, debits for wrong or missing items. Append-only. |
+| `claims` | A customer's report of a missing or wrong item after delivery, and the shop's answer. |
+| `driver_locations` | The driver's last position. No one reads it directly; the customer gets it through a function while their order is on the way. |
+| `push_tokens`, `notifications` | Device tokens and the queue of pushes waiting to be sent. |
+
+Money is always whole cents in `integer` columns. Statuses are Postgres enums, so a typo
+can't create a new state.
+
+### Background jobs (pg_cron)
+
+| Job | Every | Does |
+| --- | --- | --- |
+| `order-timeouts` | minute | Shops that did not answer within 10 minutes, and jobs no driver took within 20 minutes. |
+| `release-reservations` | minute | Frees stock held for orders left unpaid for 10 minutes. |
+| `process-refunds` | minute | Calls the Edge Function that sends queued refunds to Stripe. |
+| `send-push` | minute | Calls the Edge Function that sends queued pushes through Expo. |
+| `auto-confirm-claims` | 5 minutes | Claims a shop did not answer within 24 hours. |
+
+## Proof: the four rules
+
+Each rule has its own pgTAP file in `supabase/tests/database/`. The tests run as the real
+signed-in roles (customer, shop, driver), so row level security and the checks inside each
+function decide every result, the same way they do for the app. CI runs them on every push
+against a fresh database built from the migrations (`Database rules (pgTAP)` job; first run:
+Files=4, Tests=44, Result: PASS). They were
+also run against the hosted database inside a rolled-back transaction: 44 of 44 pass.
+
+**1. Nobody pays for something they do not receive** (`01_nobody_pays.test.sql`, 9 checks)
+- An item the shop marks unavailable, a part the shop rejects, and an item damaged at the door
+  each queue a refund for exactly that amount.
+- After a partly fulfilled order, charge minus refunds equals the items that arrived plus the fee.
+- When nothing usable arrives, or no shop accepts, the delivery fee is refunded too.
+- Refunds can never add up to more than the charge; the database refuses.
+- A customer cannot mark their own order paid.
+
+**2. The app knows exactly what each shop is owed** (`02_shop_owed.test.sql`, 10 checks)
+- Accepting a part credits nothing. The credit is written at handover, when the driver enters
+  the shop's pickup code, for the items handed over only.
+- A shop that rejected is owed nothing. A part can only be credited once.
+- A wrong item at the door and an accepted missing-item claim are taken back off the shop.
+- At the end, what the shop is owed equals what the customer kept.
+- Ledger rows cannot be changed or deleted, even by the database owner, and a shop cannot write
+  its own ledger.
+
+**3. Everyone sees only what is theirs** (`03_see_only_theirs.test.sql`, 16 checks)
+- A shop sees only its own part of an order, only once it is paid, never the customer's address
+  or the other shops, and its own pickup code.
+- A customer sees all of their own order and nothing of anyone else's, and never a pickup code.
+- A driver sees no order until they claim it (the job board shows the area only), then sees the
+  address; another driver sees nothing. Drivers never see pickup codes.
+- No one can write a table directly or read raw driver locations.
+
+**4. The customer always knows what is coming, what is not, and what they paid**
+(`04_customer_knows.test.sql`, 9 checks)
+- Reading as the customer: the order status, which shop is coming and which is not, exactly
+  which items will not arrive and why, the charge, and every refund with its reason.
+- A push naming the dropped items and the refund is queued for them, and for no one else.
+
+The app turns this into the order screen: status steps, a banner for each part that is not
+coming, and a receipt grouped by shop with charged, refunded and paid totals
+(`src/features/order/receipt.ts`, covered by `src/__tests__/receipt.test.ts`).
+
+## What is not finished
+
+- **A real card payment in the app has not been run end to end yet.** The server side is tested
+  (a real test-mode PaymentIntent was created from a real order), but the card form only runs in
+  the APK, which is not built yet.
+- **APK.** Needs the Expo account linked (`eas init`) and an EAS build. Push notifications also
+  need that link: until then the app skips registering the device and the in-app banners still show.
+- **Driver map tiles** need a Google Maps API key in `GOOGLE_MAPS_API_KEY`.
+- **Live updates use polling** every 5 seconds, not Supabase Realtime.
+- **Driver location is sent only while the app is open** (foreground), not in the background.
+- **Stock is not put back on the shelf** when a paid order is cancelled; held stock for unpaid
+  orders is released.
+- **Leaked-password protection** in Supabase Auth needs a paid plan and is off.
+- **Real payouts to shops** are not built; the brief says they are not needed. The ledger is the
+  record of what each shop is owed.
+- **Disputed claims** move to `needs_review` with no operator screen to settle them.
