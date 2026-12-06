@@ -1,3 +1,4 @@
+import { Link } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -75,6 +76,9 @@ export default function SignIn() {
             <Text style={styles.buttonText}>Sign in</Text>
           )}
         </Pressable>
+        <Link href="/sign-up" style={styles.link}>
+          New here? Create an account
+        </Link>
       </View>
     </KeyboardAvoidingView>
   );
@@ -89,4 +93,5 @@ const styles = StyleSheet.create({
   button: { backgroundColor: '#208AEF', padding: 14, borderRadius: 8, alignItems: 'center' },
   buttonBusy: { opacity: 0.6 },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  link: { color: '#208AEF', fontSize: 16, textAlign: 'center', marginTop: 8 },
 });
