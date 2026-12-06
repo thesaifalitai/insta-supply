@@ -1,12 +1,12 @@
-import { Stack } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Link, Stack } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { QuantityStepper } from '@/components/quantity-stepper';
 import { cartTotals, groupByShop } from '@/features/cart/cart';
 import { useCart } from '@/features/cart/cart-context';
 import { formatCents } from '@/lib/money';
 
-/** One cart, grouped by shop. Checkout is added with payments (step 6). */
+/** One cart, grouped by shop, with the delivery fee and total. */
 export default function Cart() {
   const { cart, dispatch } = useCart();
   const groups = groupByShop(cart.lines);
@@ -42,6 +42,11 @@ export default function Cart() {
           <Row label="Items" value={formatCents(totals.itemsCents)} />
           <Row label="Delivery" value={formatCents(totals.deliveryFeeCents)} />
           <Row label="Total" value={formatCents(totals.totalCents)} bold />
+          <Link href="/customer/checkout" asChild>
+            <Pressable accessibilityRole="button" style={styles.checkout}>
+              <Text style={styles.checkoutText}>Checkout</Text>
+            </Pressable>
+          </Link>
         </View>
       ) : null}
     </ScrollView>
@@ -70,4 +75,12 @@ const styles = StyleSheet.create({
   totals: { gap: 6, paddingTop: 8, borderTopWidth: 1, borderColor: '#ddd' },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between' },
   bold: { fontWeight: '700', fontSize: 16 },
+  checkout: {
+    backgroundColor: '#208AEF',
+    padding: 14,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  checkoutText: { color: '#fff', fontSize: 16, fontWeight: '600' },
 });

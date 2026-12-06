@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@stripe/stripe-react-native": "0.81.0",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.6",
     "expo": "~58.1.1",

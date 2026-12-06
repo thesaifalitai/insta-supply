@@ -1,8 +1,10 @@
+import { StripeProvider } from '@stripe/stripe-react-native';
 import { Link, Stack } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { CartProvider, useCart } from '@/features/cart/cart-context';
 import { itemCount } from '@/features/cart/cart';
+import { env } from '@/lib/env';
 
 function CartButton() {
   const { cart } = useCart();
@@ -18,9 +20,11 @@ function CartButton() {
 
 export default function CustomerLayout() {
   return (
-    <CartProvider>
-      <Stack screenOptions={{ headerTitleAlign: 'center', headerRight: () => <CartButton /> }} />
-    </CartProvider>
+    <StripeProvider publishableKey={env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ''}>
+      <CartProvider>
+        <Stack screenOptions={{ headerTitleAlign: 'center', headerRight: () => <CartButton /> }} />
+      </CartProvider>
+    </StripeProvider>
   );
 }
 
