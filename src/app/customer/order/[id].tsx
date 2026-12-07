@@ -25,7 +25,7 @@ import {
 import { canClaim } from '@/features/checkout/claims';
 import { cancelBanner, droppedBanners, orderSteps, receipt } from '@/features/order/receipt';
 import { formatCents } from '@/lib/money';
-import { colors, fontSize, radius, screen, spacing } from '@/theme';
+import { colors, fontSize, radius, screen, sizes, spacing } from '@/theme';
 
 /** Order tracking (Q19–Q21): steps, live driver, "not coming" banners, receipt and claims. */
 export default function OrderScreen() {
@@ -55,9 +55,11 @@ export default function OrderScreen() {
     'awaiting_driver',
   ].includes(o.status);
 
+  const hasAlerts = r.failedRefundCents > 0 || droppedBanners(o).length > 0;
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Stack.Screen options={{ title: 'Order' }} />
+      <Stack.Screen options={{ title: 'Order', headerRight: () => null }} />
 
       {unpaid ? (
         <Card>
@@ -95,10 +97,23 @@ export default function OrderScreen() {
       )}
       {error ? <Banner tone="error">{error}</Banner> : null}
 
+      {r.failedRefundCents > 0 ? (
+        <Banner tone="error" title="Refund failed — contact support with your order ID">
+          {`${formatCents(r.failedRefundCents)} could not be refunded. Order ID: ${o.id}`}
+        </Banner>
+      ) : null}
+
+      {droppedBanners(o).map((b) => (
+        <Banner key={b} tone="warning">
+          {b}
+        </Banner>
+      ))}
+
       {canCancel ? (
         <Button
           label="Cancel order"
           variant="danger"
+          style={hasAlerts ? undefined : styles.cancelGap}
           onPress={() =>
             Alert.alert('Cancel this order?', undefined, [
               { text: 'Keep it', style: 'cancel' },
@@ -111,18 +126,6 @@ export default function OrderScreen() {
           }
         />
       ) : null}
-
-      {r.failedRefundCents > 0 ? (
-        <Banner tone="error" title="Refund failed — contact support with your order ID">
-          {`${formatCents(r.failedRefundCents)} could not be refunded. Order ID: ${o.id}`}
-        </Banner>
-      ) : null}
-
-      {droppedBanners(o).map((b) => (
-        <Banner key={b} tone="warning">
-          {b}
-        </Banner>
-      ))}
 
       {inProgress && driver.data ? (
         <Card>
@@ -169,7 +172,8 @@ export default function OrderScreen() {
                   {canClaim(item, part.status, o.delivered_at, claimedIds) ? (
                     <Pressable
                       accessibilityRole="button"
-                      hitSlop={8}
+                      hitSlop={4}
+                      style={({ pressed }) => [styles.reportButton, pressed && styles.pressed]}
                       onPress={() =>
                         Alert.alert(`Problem with ${item.name}?`, undefined, [
                           { text: 'Cancel', style: 'cancel' },
@@ -184,7 +188,7 @@ export default function OrderScreen() {
                         ])
                       }
                     >
-                      <Text style={typography.link}>Report</Text>
+                      <Text style={[typography.link, styles.reportText]}>Report</Text>
                     </Pressable>
                   ) : null}
                   <Text style={line.refunded ? typography.struck : typography.label}>
@@ -221,15 +225,13 @@ const GROUP_TONE: Record<string, Tone> = {
   'In progress': 'info',
 };
 
-const DOT = 22;
-
 const styles = StyleSheet.create({
   container: { padding: screen.padding, gap: screen.gap },
   steps: { gap: spacing[3] },
   step: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
   dot: {
-    width: DOT,
-    height: DOT,
+    width: sizes.stepDot,
+    height: sizes.stepDot,
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -243,13 +245,28 @@ const styles = StyleSheet.create({
   done: { color: colors.text.secondary },
   current: { color: colors.primary.dark, fontWeight: '700' },
   todo: { color: colors.text.muted },
-  map: { height: 200, borderRadius: radius.md },
+  cancelGap: { marginTop: spacing[1] },
+  map: {
+    height: sizes.mapHeight,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border.default,
+  },
   section: { marginTop: spacing[2] },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: spacing[2],
+    gap: spacing[3],
   },
   flex: { flex: 1 },
+  reportButton: {
+    minHeight: sizes.stepper,
+    justifyContent: 'center',
+    paddingHorizontal: spacing[3],
+    borderRadius: radius.md,
+    backgroundColor: colors.primary.surface,
+  },
+  reportText: { fontSize: fontSize.xs },
+  pressed: { opacity: 0.85 },
 });

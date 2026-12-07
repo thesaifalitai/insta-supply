@@ -1,11 +1,11 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Banner, Button, Card, Field, Text } from '@/components/ui';
+import { Banner, Button, Card, Field, Text, typography } from '@/components/ui';
 import { validateSignIn } from '@/features/auth/sign-in-schema';
 import { supabase } from '@/lib/supabase';
-import { colors, fonts, fontSize, spacing } from '@/theme';
+import { colors, fontSize, sizes, spacing } from '@/theme';
 
 export default function SignIn() {
   const [email, setEmail] = useState('');
@@ -27,41 +27,46 @@ export default function SignIn() {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.flex}
     >
-      <Text style={styles.brand}>InstaSupply</Text>
-      <Card style={styles.form}>
-        <Field
-          accessibilityLabel="Email"
-          autoCapitalize="none"
-          autoComplete="email"
-          inputMode="email"
-          placeholder="Email"
-          value={email}
-          onChangeText={setEmail}
-        />
-        <Field
-          accessibilityLabel="Password"
-          autoComplete="password"
-          placeholder="Password"
-          secureTextEntry
-          value={password}
-          onChangeText={setPassword}
-          onSubmitEditing={onSubmit}
-        />
-        {error ? <Banner tone="error">{error}</Banner> : null}
-        <Button label="Sign in" busy={busy} onPress={onSubmit} />
-      </Card>
-      <Link href="/sign-up" style={styles.link}>
-        New here? Create an account
-      </Link>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Text style={styles.brand}>InstaSupply</Text>
+        <Card style={styles.form}>
+          <Field
+            accessibilityLabel="Email"
+            autoCapitalize="none"
+            autoComplete="email"
+            inputMode="email"
+            placeholder="Email"
+            value={email}
+            onChangeText={setEmail}
+          />
+          <Field
+            accessibilityLabel="Password"
+            autoComplete="password"
+            placeholder="Password"
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+            onSubmitEditing={onSubmit}
+          />
+          {error ? <Banner tone="error">{error}</Banner> : null}
+          <Button label="Sign in" busy={busy} onPress={onSubmit} />
+        </Card>
+        <View style={styles.linkWrap}>
+          <Link href="/sign-up" style={[typography.link, styles.link]}>
+            New here? Create an account
+          </Link>
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', padding: spacing[6], gap: spacing[4] },
+  flex: { flex: 1 },
+  container: { flexGrow: 1, justifyContent: 'center', padding: spacing[6], gap: spacing[4] },
   brand: {
     fontSize: fontSize['3xl'],
     fontWeight: '800',
@@ -69,10 +74,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   form: { gap: spacing[3], padding: spacing[5] },
-  link: {
-    color: colors.primary.main,
-    fontFamily: fonts.semibold,
-    fontSize: fontSize.md,
-    textAlign: 'center',
-  },
+  linkWrap: { minHeight: sizes.control, justifyContent: 'center', alignItems: 'center' },
+  link: { fontSize: fontSize.md, textAlign: 'center', paddingVertical: spacing[3] },
 });

@@ -79,8 +79,8 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         buttonStyles[variant],
-        pressed && styles.pressed,
-        off && styles.disabled,
+        pressed && !off && styles.pressed,
+        off && (variant === 'secondary' ? styles.secondaryDisabled : styles.disabled),
         style,
       ]}
       {...props}
@@ -90,7 +90,15 @@ export function Button({
           color={variant === 'primary' ? colors.text.inverse : colors.primary.main}
         />
       ) : (
-        <Text style={[styles.buttonText, buttonTextStyles[variant]]}>{label}</Text>
+        <Text
+          style={[
+            styles.buttonText,
+            buttonTextStyles[variant],
+            off && variant === 'secondary' && styles.secondaryDisabledText,
+          ]}
+        >
+          {label}
+        </Text>
       )}
     </Pressable>
   );
@@ -99,10 +107,19 @@ export function Button({
 /** A text button for the navigation header. */
 export function HeaderLink({
   label,
+  style,
   ...props
-}: Omit<PressableProps, 'children'> & { label: string }) {
+}: Omit<PressableProps, 'children' | 'style'> & {
+  label: string;
+  style?: StyleProp<ViewStyle>;
+}) {
   return (
-    <Pressable accessibilityRole="button" hitSlop={8} {...props}>
+    <Pressable
+      accessibilityRole="button"
+      hitSlop={8}
+      style={({ pressed }) => [styles.headerButton, pressed && styles.pressed, style]}
+      {...props}
+    >
       <Text style={styles.headerLink}>{label}</Text>
     </Pressable>
   );
@@ -193,11 +210,21 @@ const STATUS_TONE: Record<string, Tone> = {
 };
 
 /** A small coloured pill. */
-export function Pill({ label, tone }: { label: string; tone: Tone }) {
+export function Pill({
+  label,
+  tone,
+  capitalize,
+}: {
+  label: string;
+  tone: Tone;
+  capitalize?: boolean;
+}) {
   const palette = TONE[tone];
   return (
     <View style={[styles.chip, { backgroundColor: palette.surface }]}>
-      <Text style={[styles.chipText, { color: palette.dark }]}>{label}</Text>
+      <Text style={[styles.chipText, { color: palette.dark }, capitalize && styles.capitalize]}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -211,9 +238,16 @@ export function StatusChip({ status }: { status: string }) {
 
 // ─── Form and rows ───────────────────────────────────────────────────────────
 
-export function Field({ style, ...props }: TextInputProps) {
-  return (
+export function Field({ label, style, ...props }: TextInputProps & { label?: string }) {
+  const input = (
     <TextInput placeholderTextColor={colors.text.muted} style={[styles.field, style]} {...props} />
+  );
+  if (!label) return input;
+  return (
+    <View style={styles.fieldGroup}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      {input}
+    </View>
   );
 }
 
@@ -230,7 +264,7 @@ export function AmountRow({
   const text = bold ? typography.label : typography.muted;
   return (
     <View style={styles.amountRow}>
-      <Text style={text}>{label}</Text>
+      <Text style={[text, styles.amountLabel]}>{label}</Text>
       <Text style={text}>{value}</Text>
     </View>
   );
@@ -274,6 +308,16 @@ const styles = StyleSheet.create({
   buttonText: { fontSize: fontSize.md, fontWeight: '600', textAlign: 'center' },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.45 },
+  secondaryDisabled: {
+    backgroundColor: colors.background.muted,
+    borderColor: colors.border.default,
+  },
+  secondaryDisabledText: { color: colors.text.secondary },
+  headerButton: {
+    minHeight: sizes.control,
+    justifyContent: 'center',
+    paddingHorizontal: spacing[1],
+  },
   headerLink: { fontSize: fontSize.md, fontWeight: '600', color: colors.primary.main },
   card: {
     backgroundColor: colors.background.card,
@@ -293,6 +337,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[1],
   },
   chipText: { fontSize: fontSize.xs, fontWeight: '600' },
+  capitalize: { textTransform: 'capitalize' },
+  fieldGroup: { gap: spacing[1] },
+  fieldLabel: { fontSize: fontSize.xs, fontWeight: '600', color: colors.text.secondary },
   field: {
     minHeight: sizes.control,
     borderWidth: 1,
@@ -305,7 +352,13 @@ const styles = StyleSheet.create({
     color: colors.text.primary,
   },
   divider: { height: 1, backgroundColor: colors.border.default, marginVertical: spacing[1] },
-  amountRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing[2] },
+  amountRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing[2],
+  },
+  amountLabel: { flex: 1 },
   empty: {
     textAlign: 'center',
     color: colors.text.muted,

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 
 import { AmountRow, Divider, Banner, Button, Card, Field, Text, typography } from '@/components/ui';
 import { cartTotals } from '@/features/cart/cart';
@@ -56,42 +56,51 @@ export default function Checkout() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Stack.Screen options={{ title: 'Checkout', headerRight: () => null }} />
-      <Card>
-        <Text style={typography.heading}>Delivery</Text>
-        <Field
-          accessibilityLabel="Delivery address"
-          placeholder="Delivery address"
-          value={address}
-          onChangeText={setAddress}
-        />
-        <Field
-          accessibilityLabel="Neighbourhood"
-          placeholder="Neighbourhood (shown to drivers)"
-          value={area}
-          onChangeText={setArea}
-        />
-        <Field
-          accessibilityLabel="Phone"
-          inputMode="tel"
-          placeholder="Phone"
-          value={phone}
-          onChangeText={setPhone}
-        />
-      </Card>
-      <Card>
-        <AmountRow label="Items" value={formatCents(totals.itemsCents)} />
-        <AmountRow label="Delivery" value={formatCents(totals.deliveryFeeCents)} />
-        <Divider />
-        <AmountRow label="Total" value={formatCents(totals.totalCents)} bold />
-      </Card>
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      <Button label="Pay" busy={busy} disabled={cart.lines.length === 0} onPress={onPay} />
-    </ScrollView>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.flex}
+    >
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Stack.Screen options={{ title: 'Checkout', headerRight: () => null }} />
+        <Card>
+          <Text style={typography.heading}>Delivery</Text>
+          <Field
+            accessibilityLabel="Delivery address"
+            label="Delivery address"
+            placeholder="Delivery address"
+            value={address}
+            onChangeText={setAddress}
+          />
+          <Field
+            accessibilityLabel="Neighbourhood"
+            label="Neighbourhood"
+            placeholder="Neighbourhood (shown to drivers)"
+            value={area}
+            onChangeText={setArea}
+          />
+          <Field
+            accessibilityLabel="Phone"
+            inputMode="tel"
+            label="Phone"
+            placeholder="Phone"
+            value={phone}
+            onChangeText={setPhone}
+          />
+        </Card>
+        <Card>
+          <AmountRow label="Items" value={formatCents(totals.itemsCents)} />
+          <AmountRow label="Delivery" value={formatCents(totals.deliveryFeeCents)} />
+          <Divider />
+          <AmountRow label="Total" value={formatCents(totals.totalCents)} bold />
+        </Card>
+        {error ? <Banner tone="error">{error}</Banner> : null}
+        <Button label="Pay" busy={busy} disabled={cart.lines.length === 0} onPress={onPay} />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   container: { padding: screen.padding, gap: screen.gap },
 });

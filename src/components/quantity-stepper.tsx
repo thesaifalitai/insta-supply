@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components/ui';
+import { Text, typography } from '@/components/ui';
 import { colors, fontSize, radius, sizes, spacing } from '@/theme';
 
 /** Compact − n + control. Hides the minus and count when the quantity is zero. */
@@ -26,11 +26,11 @@ export function QuantityStepper({
             accessibilityLabel={`Remove one ${label}`}
             hitSlop={4}
             onPress={onRemove}
-            style={[styles.button, styles.minus]}
+            style={({ pressed }) => [styles.button, styles.minus, pressed && styles.pressed]}
           >
             <Text style={[styles.symbol, styles.minusSymbol]}>−</Text>
           </Pressable>
-          <Text style={styles.count}>{quantity}</Text>
+          <Text style={[typography.label, styles.count]}>{quantity}</Text>
         </>
       ) : null}
       <Pressable
@@ -40,7 +40,12 @@ export function QuantityStepper({
         disabled={!canAdd}
         hitSlop={4}
         onPress={onAdd}
-        style={[styles.button, styles.plus, !canAdd && styles.disabled]}
+        style={({ pressed }) => [
+          styles.button,
+          styles.plus,
+          pressed && canAdd && styles.pressed,
+          !canAdd && styles.disabled,
+        ]}
       >
         <Text style={[styles.symbol, styles.plusSymbol]}>+</Text>
       </Pressable>
@@ -59,9 +64,10 @@ const styles = StyleSheet.create({
   },
   minus: { backgroundColor: colors.primary.surface },
   plus: { backgroundColor: colors.primary.main },
+  pressed: { opacity: 0.85 },
   disabled: { backgroundColor: colors.text.disabled },
-  symbol: { fontSize: fontSize.xl, fontWeight: '600', lineHeight: fontSize.xl + 2 },
+  symbol: { fontSize: fontSize.xl, fontWeight: '600' },
   minusSymbol: { color: colors.primary.dark },
   plusSymbol: { color: colors.text.inverse },
-  count: { minWidth: 24, textAlign: 'center', fontSize: fontSize.md, fontWeight: '600' },
+  count: { minWidth: sizes.stepperCountMinWidth, textAlign: 'center' },
 });

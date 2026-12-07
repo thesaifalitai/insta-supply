@@ -7,7 +7,7 @@ import { QueryState } from '@/components/query-state';
 import { EmptyState, PressableCard, StatusChip, Text, typography } from '@/components/ui';
 import { formatCents } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
-import { screen } from '@/theme';
+import { screen, spacing } from '@/theme';
 
 const RowSchema = z.object({
   id: z.uuid(),
@@ -33,7 +33,7 @@ export default function MyOrders() {
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: 'My orders' }} />
+      <Stack.Screen options={{ title: 'My orders', headerRight: () => null }} />
       {orders.data ? (
         <FlatList
           data={orders.data}
@@ -44,7 +44,9 @@ export default function MyOrders() {
             <Link href={{ pathname: '/customer/order/[id]', params: { id: item.id } }} asChild>
               <PressableCard>
                 <View style={styles.row}>
-                  <Text style={typography.label}>{new Date(item.created_at).toLocaleString()}</Text>
+                  <Text style={[typography.label, styles.date]}>
+                    {new Date(item.created_at).toLocaleString()}
+                  </Text>
                   <Text style={typography.label}>{formatCents(item.total_cents)}</Text>
                 </View>
                 <StatusChip status={item.status} />
@@ -62,5 +64,11 @@ export default function MyOrders() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   list: { padding: screen.padding, gap: screen.gap },
-  row: { flexDirection: 'row', justifyContent: 'space-between' },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing[2],
+  },
+  date: { flex: 1 },
 });

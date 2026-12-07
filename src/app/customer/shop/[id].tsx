@@ -31,7 +31,9 @@ export default function ShopProducts() {
                 <View style={styles.info}>
                   <Text style={typography.label}>{item.name}</Text>
                   <Text style={styles.price}>{formatCents(item.price_cents)}</Text>
-                  <Text style={item.stock > 0 ? typography.caption : styles.out}>
+                  <Text
+                    style={item.stock > 0 ? typography.caption : [typography.caption, styles.out]}
+                  >
                     {item.stock > 0 ? `${item.stock} in stock` : 'Out of stock'}
                   </Text>
                 </View>
@@ -73,7 +75,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   list: { padding: screen.padding, gap: spacing[2] },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
-  info: { flex: 1, gap: 2 },
+  info: { flex: 1, gap: spacing[1] },
   price: { color: colors.primary.dark, fontWeight: '600' },
-  out: { ...typography.caption, color: colors.error.dark },
+  out: { color: colors.error.dark },
 });

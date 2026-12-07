@@ -36,7 +36,11 @@ export default function ShopMoney() {
       </Card>
 
       <Text style={[typography.heading, styles.section]}>Claims</Text>
-      {money.data.claims.length === 0 ? <Text style={typography.muted}>No claims.</Text> : null}
+      {money.data.claims.length === 0 ? (
+        <Card>
+          <Text style={typography.muted}>No claims.</Text>
+        </Card>
+      ) : null}
       {money.data.claims.map((c) => (
         <Card key={c.id}>
           <View style={styles.row}>

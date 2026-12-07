@@ -28,7 +28,21 @@ export const fonts = {
   extraBold: 'Inter_800ExtraBold',
 } as const;
 
-export const fontSize = { xs: 12, sm: 14, md: 16, lg: 18, xl: 20, '2xl': 24, '3xl': 28 } as const;
+export const fontSize = {
+  xs: 12,
+  sm: 14,
+  md: 16,
+  lg: 18,
+  xl: 20,
+  '2xl': 24,
+  '3xl': 28,
+  display: 40,
+} as const;
+
+export const letterSpacing = {
+  code: 8,
+  codeInput: 6,
+} as const;
 
 /** 4px grid. */
 export const spacing = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32 } as const;
@@ -45,7 +59,14 @@ export const shadows = {
   },
 } as const;
 
-export const sizes = { control: 48, stepper: 36 } as const;
+export const sizes = {
+  control: 48,
+  stepper: 40,
+  stepDot: 24,
+  checkbox: 20,
+  mapHeight: 200,
+  stepperCountMinWidth: 24,
+} as const;
 
 /** Padding and gap shared by every scrolling screen body. */
 export const screen = { padding: spacing[4], gap: spacing[3] } as const;

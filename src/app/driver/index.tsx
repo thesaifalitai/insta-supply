@@ -1,15 +1,27 @@
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, FlatList, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Alert,
+  FlatList,
+  KeyboardAvoidingView,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import { QueryState } from '@/components/query-state';
 import {
   Banner,
-  Button as UIButton,
+  Button,
   Card,
+  Divider,
   EmptyState,
   Field,
   HeaderLink,
+  Pill,
   StatusChip,
   Text,
   typography,
@@ -23,7 +35,7 @@ import {
 import { attemptsLeft, formatWait, waitLeft } from '@/features/driver/rules';
 import { useShareLocation } from '@/features/driver/use-share-location';
 import { signOut } from '@/lib/auth';
-import { colors, fontSize, radius, screen, spacing } from '@/theme';
+import { colors, fonts, fontSize, letterSpacing, radius, screen, sizes, spacing } from '@/theme';
 
 type Action = ReturnType<typeof useDriverAction>;
 
@@ -38,7 +50,7 @@ export default function DriverHome() {
       <Stack.Screen
         options={{
           title: active.data ? 'Current order' : 'Jobs',
-          headerRight: () => <HeaderLink label="Sign out" onPress={signOut} />,
+          headerLeft: () => <HeaderLink label="Sign out" onPress={signOut} />,
         }}
       />
       {!active.isSuccess ? (
@@ -114,35 +126,46 @@ function ActiveOrderView({ order, action }: { order: ActiveOrder; action: Action
     );
 
   return (
-    <ScrollView contentContainerStyle={styles.list}>
-      <StatusChip status={order.status} />
-      {location.denied ? (
-        <Banner tone="warning">
-          {"Location is off. The customer can't see you coming; turn it on in Settings."}
-        </Banner>
-      ) : null}
-
-      {order.order_parts.map((part) => (
-        <PartStop key={part.id} part={part} now={now} run={run} busy={action.isPending} />
-      ))}
-
-      <Card>
-        <Text style={typography.heading}>Deliver to</Text>
-        <Text style={typography.body}>{order.delivery_address}</Text>
-        <Pressable
-          accessibilityRole="link"
-          hitSlop={8}
-          onPress={() => Linking.openURL(`tel:${order.delivery_phone}`)}
-        >
-          <Text style={typography.link}>Call {order.delivery_phone}</Text>
-        </Pressable>
-        {order.status === 'out_for_delivery' ? (
-          <DoorActions order={order} now={now} run={run} busy={action.isPending} />
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.container}
+    >
+      <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+        <View style={styles.statusRow}>
+          <StatusChip status={order.status} />
+        </View>
+        {location.denied ? (
+          <Banner tone="warning">
+            {"Location is off. The customer can't see you coming; turn it on in Settings."}
+          </Banner>
         ) : null}
-      </Card>
 
-      <UIButton label="I can't finish this order" variant="ghost" onPress={confirmDrop} />
-    </ScrollView>
+        {order.order_parts.map((part) => (
+          <PartStop key={part.id} part={part} now={now} run={run} busy={action.isPending} />
+        ))}
+
+        <Card>
+          <Text style={typography.heading}>Deliver to</Text>
+          <Text style={typography.body}>{order.delivery_address}</Text>
+          <Pressable
+            accessibilityRole="link"
+            hitSlop={4}
+            style={({ pressed }) => [styles.callLink, pressed && styles.pressed]}
+            onPress={() => Linking.openURL(`tel:${order.delivery_phone}`)}
+          >
+            <Text style={typography.link}>Call {order.delivery_phone}</Text>
+          </Pressable>
+          {order.status === 'out_for_delivery' ? (
+            <>
+              <Divider />
+              <DoorActions order={order} now={now} run={run} busy={action.isPending} />
+            </>
+          ) : null}
+        </Card>
+
+        <Button label="I can't finish this order" variant="ghost" onPress={confirmDrop} />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -166,7 +189,7 @@ function PartStop({
   return (
     <Card>
       <View style={styles.row}>
-        <Text style={typography.heading}>{part.shops.name}</Text>
+        <Text style={[typography.heading, styles.flex]}>{part.shops.name}</Text>
         <StatusChip status={part.status} />
       </View>
       {part.shops.shop_locations ? (
@@ -191,6 +214,7 @@ function PartStop({
           <Field
             accessibilityLabel="Pickup code"
             inputMode="numeric"
+            label="Pickup code"
             maxLength={4}
             placeholder="4-digit code from the shop"
             value={code}
@@ -218,7 +242,7 @@ function PartStop({
           <Button
             label={left > 0 ? `Not ready? Wait ${formatWait(left)}` : 'Shop not ready: skip it'}
             disabled={busy || left > 0}
-            secondary
+            variant="secondary"
             onPress={() => run('fail_pickup', { p_part: part.id })}
           />
         </>
@@ -273,12 +297,22 @@ function DoorActions({
           key={i.id}
           accessibilityRole="button"
           onPress={() => cycle(i.id)}
-          style={[styles.doorItem, flags[i.id] && styles.doorItemFlagged]}
+          style={({ pressed }) => [
+            styles.doorItem,
+            flags[i.id] && styles.doorItemFlagged,
+            pressed && styles.pressed,
+          ]}
         >
-          <Text style={typography.body}>
+          <Text style={[typography.body, styles.flex]}>
             {i.quantity} × {i.name}
           </Text>
-          {flags[i.id] ? <Text style={styles.flag}>{flags[i.id]}</Text> : null}
+          {flags[i.id] ? (
+            <Pill
+              label={flags[i.id]}
+              tone={flags[i.id] === 'wrong' ? 'error' : 'warning'}
+              capitalize
+            />
+          ) : null}
         </Pressable>
       ))}
       <Button
@@ -294,51 +328,44 @@ function DoorActions({
       <Button
         label={left > 0 ? `No answer? Wait ${formatWait(left)}` : 'Customer absent or refused'}
         disabled={busy || left > 0}
-        secondary
+        variant="secondary"
         onPress={() => run('fail_delivery', { p_order: order.id })}
       />
     </>
   );
 }
 
-function Button({
-  label,
-  onPress,
-  disabled,
-  secondary,
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  secondary?: boolean;
-}) {
-  return (
-    <UIButton
-      label={label}
-      variant={secondary ? 'secondary' : 'primary'}
-      disabled={disabled}
-      onPress={onPress}
-    />
-  );
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1 },
   list: { padding: screen.padding, gap: screen.gap },
+  statusRow: { flexDirection: 'row', alignItems: 'center' },
+  flex: { flex: 1 },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: spacing[2],
   },
-  codeInput: { fontSize: fontSize.xl, letterSpacing: 6, textAlign: 'center' },
+  callLink: { minHeight: sizes.control, justifyContent: 'center', alignSelf: 'flex-start' },
+  codeInput: {
+    fontSize: fontSize['2xl'],
+    fontFamily: fonts.bold,
+    letterSpacing: letterSpacing.codeInput,
+    textAlign: 'center',
+  },
   doorItem: {
+    minHeight: sizes.control,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    padding: spacing[3],
+    alignItems: 'center',
+    gap: spacing[2],
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[2],
     borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border.default,
     backgroundColor: colors.background.muted,
   },
-  doorItemFlagged: { backgroundColor: colors.error.surface },
-  flag: { color: colors.error.dark, fontWeight: '600', textTransform: 'capitalize' },
+  doorItemFlagged: { backgroundColor: colors.error.surface, borderColor: colors.error.main },
+  pressed: { opacity: 0.85 },
 });

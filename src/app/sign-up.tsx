@@ -1,11 +1,11 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Banner, Button, Card, Field, Text, typography } from '@/components/ui';
 import { validateSignUp } from '@/features/auth/sign-up-schema';
 import { supabase } from '@/lib/supabase';
-import { colors, fonts, fontSize, spacing } from '@/theme';
+import { colors, fontSize, sizes, spacing } from '@/theme';
 
 /** Customer sign-up. Shops and drivers are created by the platform operator. */
 export default function SignUp() {
@@ -44,62 +44,72 @@ export default function SignUp() {
             We sent a confirmation link to {email.trim()}. Open it, then sign in.
           </Text>
         </Card>
-        <Link href="/sign-in" style={styles.link}>
-          Back to sign in
-        </Link>
+        <View style={styles.linkWrap}>
+          <Link href="/sign-in" style={[typography.link, styles.link]}>
+            Back to sign in
+          </Link>
+        </View>
       </View>
     );
   }
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.flex}
     >
-      <Card style={styles.form}>
-        <Field
-          accessibilityLabel="Name"
-          autoComplete="name"
-          placeholder="Name"
-          value={fullName}
-          onChangeText={setFullName}
-        />
-        <Field
-          accessibilityLabel="Email"
-          autoCapitalize="none"
-          autoComplete="email"
-          inputMode="email"
-          placeholder="Email"
-          value={email}
-          onChangeText={setEmail}
-        />
-        <Field
-          accessibilityLabel="Password"
-          autoComplete="new-password"
-          placeholder="Password (6+ characters)"
-          secureTextEntry
-          value={password}
-          onChangeText={setPassword}
-          onSubmitEditing={onSubmit}
-        />
-        {error ? <Banner tone="error">{error}</Banner> : null}
-        <Button label="Sign up" busy={busy} onPress={onSubmit} />
-      </Card>
-      <Link href="/sign-in" style={styles.link}>
-        Already have an account? Sign in
-      </Link>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Text style={styles.brand}>InstaSupply</Text>
+        <Card style={styles.form}>
+          <Field
+            accessibilityLabel="Name"
+            autoComplete="name"
+            placeholder="Name"
+            value={fullName}
+            onChangeText={setFullName}
+          />
+          <Field
+            accessibilityLabel="Email"
+            autoCapitalize="none"
+            autoComplete="email"
+            inputMode="email"
+            placeholder="Email"
+            value={email}
+            onChangeText={setEmail}
+          />
+          <Field
+            accessibilityLabel="Password"
+            autoComplete="new-password"
+            placeholder="Password (6+ characters)"
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+            onSubmitEditing={onSubmit}
+          />
+          {error ? <Banner tone="error">{error}</Banner> : null}
+          <Button label="Sign up" busy={busy} onPress={onSubmit} />
+        </Card>
+        <View style={styles.linkWrap}>
+          <Link href="/sign-in" style={[typography.link, styles.link]}>
+            Already have an account? Sign in
+          </Link>
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', padding: spacing[6], gap: spacing[4] },
-  center: { textAlign: 'center' },
-  form: { gap: spacing[3], padding: spacing[5] },
-  link: {
+  flex: { flex: 1 },
+  container: { flexGrow: 1, justifyContent: 'center', padding: spacing[6], gap: spacing[4] },
+  brand: {
+    fontSize: fontSize['3xl'],
+    fontWeight: '800',
     color: colors.primary.main,
-    fontFamily: fonts.semibold,
-    fontSize: fontSize.md,
     textAlign: 'center',
   },
+  center: { textAlign: 'center' },
+  form: { gap: spacing[3], padding: spacing[5] },
+  linkWrap: { minHeight: sizes.control, justifyContent: 'center', alignItems: 'center' },
+  link: { fontSize: fontSize.md, textAlign: 'center', paddingVertical: spacing[3] },
 });

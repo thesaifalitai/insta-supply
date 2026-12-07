@@ -41,17 +41,15 @@ export default function Cart() {
         </Card>
       ))}
       {groups.length > 0 ? (
-        <Card>
-          <AmountRow label="Items" value={formatCents(totals.itemsCents)} />
-          <AmountRow label="Delivery" value={formatCents(totals.deliveryFeeCents)} />
-          <Divider />
-          <AmountRow label="Total" value={formatCents(totals.totalCents)} bold />
-          <Button
-            label="Checkout"
-            style={styles.checkout}
-            onPress={() => router.push('/customer/checkout')}
-          />
-        </Card>
+        <>
+          <Card>
+            <AmountRow label="Items" value={formatCents(totals.itemsCents)} />
+            <AmountRow label="Delivery" value={formatCents(totals.deliveryFeeCents)} />
+            <Divider />
+            <AmountRow label="Total" value={formatCents(totals.totalCents)} bold />
+          </Card>
+          <Button label="Checkout" onPress={() => router.push('/customer/checkout')} />
+        </>
       ) : null}
     </ScrollView>
   );
@@ -60,6 +58,5 @@ export default function Cart() {
 const styles = StyleSheet.create({
   container: { padding: screen.padding, gap: screen.gap },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: spacing[1] },
-  info: { flex: 1, gap: 2 },
-  checkout: { marginTop: spacing[2] },
+  info: { flex: 1, gap: spacing[1] },
 });

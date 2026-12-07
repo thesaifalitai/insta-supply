@@ -16,7 +16,7 @@ import { type ShopPart, useRespond, useShopParts } from '@/features/shop/api';
 import { acceptLabel, sortParts, toggleId } from '@/features/shop/parts';
 import { signOut } from '@/lib/auth';
 import { formatCents } from '@/lib/money';
-import { colors, fontSize, radius, screen, spacing } from '@/theme';
+import { colors, fontSize, letterSpacing, radius, screen, sizes, spacing } from '@/theme';
 
 /** The shop's incoming parts: answer new ones, show the pickup code for accepted ones. */
 export default function ShopHome() {
@@ -53,6 +53,15 @@ function PartCard({ part }: { part: ShopPart }) {
   const respond = useRespond();
   const [unavailable, setUnavailable] = useState<string[]>([]);
   const pending = part.status === 'pending';
+  const closed = [
+    'delivered',
+    'delivery_failed',
+    'rejected',
+    'timed_out',
+    'cancelled',
+    'pickup_failed',
+    'picked_up',
+  ].includes(part.status);
 
   function submit(accept: boolean) {
     respond.mutate(
@@ -69,9 +78,9 @@ function PartCard({ part }: { part: ShopPart }) {
   }
 
   return (
-    <Card>
+    <Card style={closed ? styles.closedCard : undefined}>
       <View style={styles.header}>
-        <Text style={typography.label}>
+        <Text style={[typography.label, styles.headerTitle]}>
           {part.customer_label} · #{part.order_id.slice(0, 8)}
         </Text>
         <StatusChip status={part.status} />
@@ -81,6 +90,11 @@ function PartCard({ part }: { part: ShopPart }) {
         const off = unavailable.includes(item.id) || item.flag === 'unavailable';
         const row = (
           <View style={[styles.item, pending && styles.selectable, off && styles.itemOff]}>
+            {pending ? (
+              <View style={[styles.checkbox, off && styles.checkboxOff]}>
+                {off ? <Text style={styles.checkboxMark}>✕</Text> : null}
+              </View>
+            ) : null}
             <Text style={[styles.itemName, off && typography.struck]}>
               {item.quantity} × {item.name}
             </Text>
@@ -143,19 +157,45 @@ function PartCard({ part }: { part: ShopPart }) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   list: { padding: screen.padding, gap: screen.gap },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing[2],
+  },
+  headerTitle: { flex: 1 },
+  closedCard: { backgroundColor: colors.background.muted },
   item: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
     paddingVertical: spacing[2],
     gap: spacing[2],
   },
   selectable: {
+    minHeight: sizes.control,
     paddingHorizontal: spacing[3],
     borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border.default,
     backgroundColor: colors.background.muted,
   },
-  itemOff: { backgroundColor: colors.error.surface },
+  itemOff: { backgroundColor: colors.error.surface, borderColor: colors.error.main },
+  checkbox: {
+    width: sizes.checkbox,
+    height: sizes.checkbox,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border.strong,
+    backgroundColor: colors.background.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxOff: {
+    borderColor: colors.error.dark,
+    backgroundColor: colors.error.main,
+  },
+  checkboxMark: { color: colors.text.inverse, fontSize: fontSize.xs, fontWeight: '700' },
   itemName: { flex: 1, fontSize: fontSize.md },
   actions: { flexDirection: 'row', gap: spacing[2] },
   action: { flex: 1 },
@@ -163,13 +203,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: spacing[4],
     backgroundColor: colors.primary.surface,
+    borderWidth: 1,
+    borderColor: colors.primary.light,
     borderRadius: radius.lg,
     gap: spacing[1],
   },
   code: {
     fontWeight: '800',
-    fontSize: 40,
-    letterSpacing: 8,
+    fontSize: fontSize.display,
+    letterSpacing: letterSpacing.code,
     color: colors.primary.dark,
   },
 });
