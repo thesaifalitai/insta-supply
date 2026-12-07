@@ -11,8 +11,9 @@ Built for the InstaSupply developer build test with Expo (SDK 58) and Supabase.
 
 ## Test logins
 
-Android APK (EAS preview build): [download](https://expo.dev/artifacts/eas/RoCoo4yN6ZKBWvlZd9nzWzhVDulH-OQ7HkXv9HvVNPA.apk).
-Installed on an Android 15 phone on 7 December 2026: it opens to the sign-in screen.
+Android APK (EAS preview build): [download](https://expo.dev/artifacts/eas/gaVd4va7HdxOAk22t2v_GPynEQzjQdgouj0SLUnXkcs.apk).
+Installed on an Android 15 phone on 7 December 2026 and checked there as a customer: saved
+addresses, checkout with a saved or a new address, an unpaid and a cancelled order.
 It talks to the live backend with Stripe in test mode.
 
 All seven accounts use the password `InstaTest!2026`.
@@ -241,6 +242,9 @@ driver still reads after delivery). Each time the test file failed.
   as paid with its receipt. The rest of the money path (webhook, partial refunds that Stripe
   confirmed, the shop's ledger) has run against the live backend from the web build (see
   [Screenshots](#screenshots)), not yet end to end on the phone.
+- **Card brand and last 4 digits on the order page** are kept by the Stripe webhook since
+  7 December 2026. Orders paid before that read "Card". A payment made after that change has
+  not been checked on the phone yet.
 - **Screenshots** were taken before the delivery address, order details and saved addresses
   were added, so the checkout and order screens in them are older than the app.
 - **Push notifications** are queued and sent through Expo; they reach a device only from the APK.
