@@ -43,10 +43,12 @@ Draft for the engineer to rewrite in their own words before committing. Each lin
 - **Fields:** address, neighbourhood and phone are required; label (default "Home") and delivery notes are optional. The phone is stored on each address and copied onto the order, editable per order.
 - **Privacy:** only the owning customer sees or edits their saved addresses (Row Level Security). Shops never see any address or phone.
 - **Checkout:** with no saved address, the one typed at checkout is saved as the default when the order is created. Otherwise the default is pre-selected (or the most recently used or created), and the customer can switch or type a new one.
+- **New address typed at checkout when some are already saved:** a "Save this address" tick box, on by default. On: it is added to the address book when the order is created, and the existing default stays unchanged. Off: it is used for that order only. With 5 already saved the tick box is hidden, a note says "You have 5 saved addresses — using for this order only", and checkout goes ahead without saving.
 - **Snapshot and limit:** an order copies address, notes and phone when it is created and that copy never changes, so editing or deleting a saved address touches no order. Maximum 5 saved addresses per customer, enforced in the database.
 
 ## What the customer sees
 - **Steps:** Paid → Waiting for shops (each shop Pending / Accepted / Rejected) → Driver assigned → Picking up (stop by stop) → Out for delivery (live map) → Delivered / Partially delivered.
+- **Payment method (Order details card):** "Not paid yet" while the order is unpaid (`pending_payment` or `payment_failed`). Once paid, the card brand and last 4 digits, e.g. "Visa •••• 4242", or the payment method type, or "Card" as the fallback. The Stripe webhook stores brand, last 4 and type on `payment_intent.succeeded`; full card details are never stored.
 - **When part isn't coming:** a push notification and an in-app banner naming the shop, the items and the refund. The receipt groups items by shop with Fulfilled or Cancelled/Refunded, the original charge, refunds, delivery fee and net amount paid.
 
 ## After the code review

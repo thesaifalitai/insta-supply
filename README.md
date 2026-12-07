@@ -125,6 +125,7 @@ Stripe ◄── Edge Functions: create-payment-intent, stripe-webhook, process-
 | `products` | What a shop sells: price in cents, stock, and stock held for unpaid orders. |
 | `orders` | One per checkout: customer, its own copy of the delivery address, notes and phone, items total, delivery fee, Stripe payment, status, driver, deadlines. |
 | `addresses` | A customer's saved delivery addresses, five at most, one of them the default. Only that customer can read or change them. |
+| `order_payment_methods` | How an order was paid, for the customer's order page: method type, card brand, last 4 digits. Written by the Stripe webhook. A full card number cannot fit in it. |
 | `order_parts` | The slice of an order that one shop handles, with its own status (pending, accepted, rejected, picked up, delivered…). |
 | `part_codes` | The pickup code for a part. Only that shop can read it; the driver must type it. |
 | `order_items` | The lines of a part, priced at checkout, with a refunded flag and why (unavailable, wrong, damaged, missing). |
@@ -151,11 +152,11 @@ can't create a new state.
 ## Proof: the four rules
 
 Each rule has its own pgTAP file in `supabase/tests/database/`, plus one for the decisions made
-after the code review and one for saved addresses. The tests run as the real signed-in roles (customer, shop, driver), so row level security and the checks inside each
+after the code review, one for saved addresses and one for the payment method. The tests run as the real signed-in roles (customer, shop, driver), so row level security and the checks inside each
 function decide every result, the same way they do for the app. CI runs them on every push
 against a fresh database built from the migrations (`Database rules (pgTAP)` job; latest run:
-Files=6, Tests=86, Result: PASS). The first five were also run against the hosted database
-inside a rolled-back transaction (57 of 57 pass), and so was the saved-addresses file (29 of 29).
+Files=7, Tests=104, Result: PASS). The first five were also run against the hosted database
+inside a rolled-back transaction (57 of 57 pass), and so were the last two (34 of 34 and 13 of 13).
 
 **1. Nobody pays for something they do not receive** (`01_nobody_pays.test.sql`, 10 checks)
 - An item the shop marks unavailable, a part the shop rejects, and an item damaged at the door
@@ -200,7 +201,7 @@ before handover puts back the stock still at the shop, but never items marked un
 cancellation pushes give the reason and the exact refund; a payment with the wrong amount, or
 for no order, is recorded and never marks an order paid; a second unpaid order is refused.
 
-**Saved addresses** (`06_saved_addresses.test.sql`, 29 checks):
+**Saved addresses** (`06_saved_addresses.test.sql`, 34 checks):
 - Address, neighbourhood and phone are required; the label defaults to "Home" and notes are optional.
 - Only the owning customer reads, edits or deletes a saved address. Another customer, a shop and
   a driver see none, and nobody can add to, take over, or order with someone else's.
@@ -212,10 +213,25 @@ for no order, is recorded and never marks an order paid; a second unpaid order i
 - A driver reads the order's address, notes and phone while the job is theirs, and nothing after
   the delivery or a cancel. A shop reads no order at all.
 - A sixth saved address is refused by the database.
+- A new address typed at checkout by a customer who already has some: with "Save this address"
+  on it joins the address book and the default stays where it was; with it off it is used for
+  that order only; with five saved the order still goes through and nothing is saved.
 
 Four of these rules were then broken on purpose, one at a time, inside rolled-back transactions
 on the hosted database (anyone may read addresses; no limit; an order's copy may change; a
 driver still reads after delivery). Each time the test file failed.
+
+**Payment method** (`07_payment_method.test.sql`, 13 checks):
+- Nothing is recorded for an unpaid order or for a payment with no order; a webhook delivered
+  twice leaves one row.
+- The customer reads the card brand and last 4 digits of their own paid order. Another customer
+  and a shop see nothing, and the driver delivering the order reads the order but not how it
+  was paid.
+- A customer cannot write it, through the function or the table.
+- A full card number sent by mistake is dropped, and the table refuses more than four digits or
+  digits in the brand, even from server code.
+- For a payment that is not a card, only the method type is kept.
+- Broken on purpose in the same way (anyone may read the payment method): the file failed.
 
 ## What is not finished
 
