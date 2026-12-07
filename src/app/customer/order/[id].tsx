@@ -25,6 +25,7 @@ import {
   usePayOrder,
 } from '@/features/checkout/api';
 import { canClaim } from '@/features/checkout/claims';
+import { paymentLine } from '@/features/order/payment';
 import { cancelBanner, droppedBanners, orderSteps, receipt } from '@/features/order/receipt';
 import { formatCents } from '@/lib/money';
 import { colors, fontSize, radius, screen, sizes, spacing } from '@/theme';
@@ -55,6 +56,11 @@ export default function OrderScreen() {
   const o = order.data;
   const unpaid = o.status === 'pending_payment' || o.status === 'payment_failed';
   const r = receipt(o);
+  const paidWith = paymentLine({
+    status: o.status,
+    paid_at: o.paid_at,
+    method: o.order_payment_methods,
+  });
   const claimedIds = o.claims.map((c) => c.item_id);
   const cancelled = cancelBanner(o);
   // The server decides; the button only shows while a cancel can succeed (Q10).
@@ -238,6 +244,7 @@ export default function OrderScreen() {
       <Card>
         <IconHeading icon="file-text">Order details</IconHeading>
         <AmountRow label="Placed" value={new Date(o.created_at).toLocaleString()} />
+        {paidWith ? <AmountRow label="Payment method" value={paidWith} /> : null}
         <View>
           <Text style={typography.muted}>Order ID</Text>
           <Text selectable style={typography.caption}>

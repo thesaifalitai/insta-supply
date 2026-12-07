@@ -33,9 +33,13 @@ describe('checkout helpers', () => {
       phone: '+1 416 555 0100',
       notes: '',
     };
-    expect(validateDelivery({ kind: 'typed', form })).toBeNull();
-    expect(validateDelivery({ kind: 'typed', form: { ...form, phone: 'abc' } })).toMatch(/phone/i);
-    expect(validateDelivery({ kind: 'typed', form: { ...form, address: '' } })).toMatch(/address/i);
+    expect(validateDelivery({ kind: 'typed', form, save: true })).toBeNull();
+    expect(
+      validateDelivery({ kind: 'typed', save: true, form: { ...form, phone: 'abc' } }),
+    ).toMatch(/phone/i);
+    expect(validateDelivery({ kind: 'typed', save: true, form: { ...form, address: '' } })).toMatch(
+      /address/i,
+    );
   });
   it('validates only the phone for a saved address', () => {
     expect(validateDelivery({ kind: 'saved', addressId: 'a1', phone: '555-0100' })).toBeNull();
@@ -49,7 +53,7 @@ describe('checkout helpers', () => {
       p_delivery_phone: '555-0199',
     });
   });
-  it('sends a typed address with its notes and label', () => {
+  it('sends a typed address with its notes, label and whether to save it', () => {
     const form = {
       label: 'Office',
       address: ' 1 King St W ',
@@ -57,12 +61,14 @@ describe('checkout helpers', () => {
       phone: '555-0100',
       notes: 'Buzzer 4',
     };
-    expect(toDeliveryArgs({ kind: 'typed', form })).toEqual({
+    expect(toDeliveryArgs({ kind: 'typed', form, save: false }).p_save_address).toBe(false);
+    expect(toDeliveryArgs({ kind: 'typed', form, save: true })).toEqual({
       p_delivery_address: '1 King St W',
       p_delivery_area: 'Annex',
       p_delivery_phone: '555-0100',
       p_delivery_notes: 'Buzzer 4',
       p_address_label: 'Office',
+      p_save_address: true,
     });
   });
 });

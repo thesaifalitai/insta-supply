@@ -66,6 +66,12 @@ export function usePayOrder() {
   };
 }
 
+const PaymentMethodSchema = z.object({
+  method_type: z.string(),
+  card_brand: z.string().nullable(),
+  card_last4: z.string().nullable(),
+});
+
 const OrderSchema = z.object({
   id: z.uuid(),
   status: z.string(),
@@ -79,6 +85,12 @@ const OrderSchema = z.object({
   delivery_area: z.string(),
   delivery_phone: z.string(),
   delivery_notes: z.string(),
+  // One row at most, written by the Stripe webhook. Read as an object or a list,
+  // whichever the API returns for a one-to-one table.
+  order_payment_methods: z
+    .union([PaymentMethodSchema, z.array(PaymentMethodSchema)])
+    .nullable()
+    .transform((value) => (Array.isArray(value) ? (value[0] ?? null) : value)),
   order_parts: z.array(
     z.object({
       id: z.uuid(),
@@ -115,6 +127,7 @@ export function useOrder(orderId: string) {
         .select(
           'id, status, total_cents, delivery_fee_cents, delivered_at, paid_at, cancel_reason, ' +
             'created_at, delivery_address, delivery_area, delivery_phone, delivery_notes, ' +
+            'order_payment_methods(method_type, card_brand, card_last4), ' +
             'order_parts(id, status, arrived_at, shops(name), ' +
             'order_items(id, name, quantity, unit_price_cents, refunded, flag)), ' +
             'claims(item_id, status), refunds(amount_cents, reason, status)',

@@ -3,7 +3,8 @@ import type { CartLine } from '@/features/cart/cart';
 
 /** Where an order goes: one of the customer's saved addresses, or an address typed at checkout. */
 export type DeliveryChoice =
-  { kind: 'saved'; addressId: string; phone: string } | { kind: 'typed'; form: AddressForm };
+  | { kind: 'saved'; addressId: string; phone: string }
+  | { kind: 'typed'; form: AddressForm; save: boolean };
 
 export function validateDelivery(choice: DeliveryChoice): string | null {
   return choice.kind === 'saved' ? validatePhone(choice.phone) : validateAddress(choice.form);
@@ -30,6 +31,9 @@ export function toDeliveryArgs(choice: DeliveryChoice) {
     p_delivery_phone: form.phone.trim(),
     p_delivery_notes: form.notes.trim(),
     p_address_label: form.label.trim(),
+    // Whether to add it to the address book. The server never saves past five, and
+    // always saves a customer's first address as their default.
+    p_save_address: choice.save,
   };
 }
 

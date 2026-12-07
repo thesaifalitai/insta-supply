@@ -404,6 +404,29 @@ export function PasswordField({ style, ...props }: Omit<TextInputProps, 'secureT
   );
 }
 
+/** A tick box with its label. */
+export function Checkbox({
+  checked,
+  label,
+  ...props
+}: Omit<PressableProps, 'style' | 'children'> & { checked: boolean; label: string }) {
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      style={({ pressed }) => [styles.checkRow, pressed && styles.pressed]}
+      {...props}
+    >
+      <View style={[styles.checkBox, checked && styles.checkBoxOn]}>
+        {checked ? (
+          <Icon name="check" size={sizes.iconSmall - 2} color={colors.text.inverse} />
+        ) : null}
+      </View>
+      <Text style={[typography.body, styles.checkLabel]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 /** One option of a pick-one list: a radio mark, a title, an optional badge, and what it stands for. */
 export function ChoiceRow({
   selected,
@@ -592,6 +615,24 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[3],
     textAlignVertical: 'top',
   },
+  checkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
+    minHeight: sizes.control,
+  },
+  checkBox: {
+    width: sizes.checkbox,
+    height: sizes.checkbox,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border.strong,
+    backgroundColor: colors.background.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkBoxOn: { borderColor: colors.primary.dark, backgroundColor: colors.primary.main },
+  checkLabel: { flex: 1 },
   choice: {
     flexDirection: 'row',
     alignItems: 'flex-start',

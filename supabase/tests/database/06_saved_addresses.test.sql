@@ -3,7 +3,7 @@
 -- The few lines run as the database owner say so with "reset role".
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(34);
 
 create function pg_temp.login(p_user text) returns void language sql as $$
   select set_config('request.jwt.claims',
@@ -161,6 +161,52 @@ select lives_ok(
 select throws_ok(
   $$ update public.addresses set customer_id = '00000000-0000-4000-a000-000000000c01' $$,
   '42501', null, 'an address cannot be handed to another customer');
+
+-- A new address typed at checkout by a customer who already has saved addresses.
+-- At five saved: the order goes through for that order only, and nothing is saved.
+select lives_ok(
+  $$ insert into made select 'full', public.create_order(
+       p_items => '[{"product_id":"20000000-0000-4000-a000-000000000101","quantity":1}]',
+       p_delivery_address => '7 Full St', p_delivery_area => 'Annex', p_delivery_phone => '555-0207',
+       p_expected_total_cents => (select total from price), p_save_address => true) $$,
+  'with five saved, an order to a newly typed address still goes through');
+select results_eq(
+  $$ select count(*), count(*) filter (where address = '7 Full St') from public.addresses $$,
+  $$ values (5::bigint, 0::bigint) $$,
+  'and that address is not saved: the book stays at five');
+
+-- Under five, with "Save this address" on: added to the book, the default stays put.
+reset role;
+update public.orders set status = 'cancelled' where id = (select id from made where k = 'second');
+set local role authenticated;
+select pg_temp.login('c01');
+insert into made select 'third', public.create_order(
+  p_items => '[{"product_id":"20000000-0000-4000-a000-000000000101","quantity":1}]',
+  p_delivery_address => '3 Pine St', p_delivery_area => 'Annex', p_delivery_phone => '555-0103',
+  p_expected_total_cents => (select total from price),
+  p_delivery_notes => 'Blue door', p_address_label => 'Office', p_save_address => true);
+select results_eq(
+  $$ select label, notes, is_default from public.addresses where address = '3 Pine St' $$,
+  $$ values ('Office', 'Blue door', false) $$,
+  'a typed address left on "Save this address" is added to the book, not as the default');
+select results_eq(
+  $$ select address from public.addresses where is_default $$,
+  $$ values ('99 Changed Blvd') $$,
+  'the existing default stays where it was');
+
+-- With the switch off: used for that order only.
+reset role;
+update public.orders set status = 'cancelled' where id = (select id from made where k = 'third');
+set local role authenticated;
+insert into made select 'fourth', public.create_order(
+  p_items => '[{"product_id":"20000000-0000-4000-a000-000000000101","quantity":1}]',
+  p_delivery_address => '4 Birch St', p_delivery_area => 'Annex', p_delivery_phone => '555-0104',
+  p_expected_total_cents => (select total from price), p_save_address => false);
+select results_eq(
+  $$ select (select count(*) from public.addresses where address = '4 Birch St'),
+            (select delivery_address from public.orders where id = (select id from made where k = 'fourth')) $$,
+  $$ values (0::bigint, '4 Birch St') $$,
+  'with the switch off the address is used for that order only');
 reset role;
 
 select * from finish();

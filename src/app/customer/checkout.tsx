@@ -17,6 +17,7 @@ import {
   Banner,
   Button,
   Card,
+  Checkbox,
   ChoiceRow,
   Divider,
   Field,
@@ -27,6 +28,7 @@ import {
   type AddressForm,
   EMPTY_ADDRESS,
   inCheckoutOrder,
+  MAX_ADDRESSES,
   preselectedAddress,
 } from '@/features/addresses/addresses';
 import { useAddresses } from '@/features/addresses/api';
@@ -58,6 +60,8 @@ export default function Checkout() {
   // Null until the customer edits it: the order then gets the saved address's phone.
   const [phone, setPhone] = useState<string | null>(null);
   const [form, setForm] = useState<AddressForm>(EMPTY_ADDRESS);
+  // "Save this address", for a new address typed by a customer who already has some.
+  const [saveNew, setSaveNew] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -81,6 +85,12 @@ export default function Checkout() {
   const selected =
     picked === NEW ? null : (saved.find((a) => a.id === picked) ?? preselectedAddress(saved));
 
+  const firstAddress = saved.length === 0;
+  const bookFull = saved.length >= MAX_ADDRESSES;
+  // A first address is always saved, as the default (decision 4). After that the
+  // customer chooses, and with five saved it is used for this order only.
+  const willSave = firstAddress || (saveNew && !bookFull);
+
   const choose = (id: string) => {
     setPicked(id);
     setPhone(null);
@@ -90,7 +100,7 @@ export default function Checkout() {
   async function onPay() {
     const delivery: DeliveryChoice = selected
       ? { kind: 'saved', addressId: selected.id, phone: phone ?? selected.phone }
-      : { kind: 'typed', form };
+      : { kind: 'typed', form, save: willSave };
     const invalid = validateDelivery(delivery);
     if (invalid) return setError(invalid);
     setBusy(true);
@@ -163,9 +173,22 @@ export default function Checkout() {
               onChangeText={setPhone}
             />
           ) : (
-            <AddressFields value={form} onChange={setForm} showLabel={saved.length === 0} />
+            <>
+              <AddressFields value={form} onChange={setForm} showLabel={willSave} />
+              {firstAddress ? null : bookFull ? (
+                <Text style={typography.muted}>
+                  {`You have ${MAX_ADDRESSES} saved addresses — using for this order only`}
+                </Text>
+              ) : (
+                <Checkbox
+                  checked={saveNew}
+                  label="Save this address"
+                  onPress={() => setSaveNew((on) => !on)}
+                />
+              )}
+            </>
           )}
-          {saved.length === 0 ? (
+          {firstAddress ? (
             <Text style={typography.caption}>
               This address is saved as your default when you place the order.
             </Text>
