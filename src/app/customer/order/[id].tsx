@@ -41,6 +41,7 @@ export default function OrderScreen() {
   const claim = useCreateClaim();
   const cancel = useCancelOrder();
   const [error, setError] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
 
   // Rendered while loading too, so the header never falls back to the route's file name.
   const header = <Stack.Screen options={{ title: 'Order', headerRight: () => null }} />;
@@ -84,11 +85,16 @@ export default function OrderScreen() {
           </Text>
           <Button
             label={o.status === 'payment_failed' ? 'Try again' : 'Pay now'}
-            onPress={() =>
+            disabled={paying}
+            onPress={() => {
+              // One payment sheet at a time: a second tap while it opens does nothing.
+              setPaying(true);
+              setError(null);
               pay(id)
                 .then(() => order.refetch())
                 .catch((e: Error) => setError(e.message))
-            }
+                .finally(() => setPaying(false));
+            }}
           />
         </Card>
       ) : o.status === 'cancelled' ? (
@@ -271,6 +277,8 @@ const GROUP_TONE: Record<string, Tone> = {
   'Partly refunded': 'warning',
   'Cancelled / Refunded': 'error',
   'In progress': 'info',
+  Pending: 'warning',
+  Accepted: 'success',
 };
 
 const styles = StyleSheet.create({

@@ -55,6 +55,22 @@ describe('order receipt', () => {
     expect(r.paid).toBe(true);
   });
 
+  it("shows each shop's answer while a paid order waits on its shops", () => {
+    const waiting: ReceiptOrder = {
+      ...order,
+      status: 'awaiting_shops',
+      refunds: [],
+      order_parts: [
+        { ...order.order_parts[0], status: 'pending' },
+        { ...order.order_parts[1], status: 'accepted' },
+      ],
+    };
+    expect(receipt(waiting).groups.map((g) => g.label)).toEqual(['Pending', 'Accepted']);
+    // Before payment no shop has been asked yet.
+    const unpaid = { ...waiting, status: 'pending_payment', paid_at: null };
+    expect(receipt(unpaid).groups.map((g) => g.label)).toEqual(['In progress', 'In progress']);
+  });
+
   it('before payment shows the order total and that nothing was paid', () => {
     const unpaid = { ...order, paid_at: null, refunds: [] };
     for (const status of ['pending_payment', 'payment_failed', 'cancelled']) {

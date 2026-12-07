@@ -10,6 +10,7 @@ Deno.serve(async () => {
   if (error) return json({ error: error.message }, 500);
 
   let sent = 0;
+  let unrecorded = 0;
   for (const refund of refunds ?? []) {
     try {
       // Idempotency key = our refund id: a retry can never refund twice.
@@ -17,21 +18,33 @@ Deno.serve(async () => {
         { payment_intent: refund.stripe_payment_intent_id, amount: refund.amount_cents },
         { idempotencyKey: `refund-${refund.id}` },
       );
-      await admin
+      const saved = await admin
         .from('refunds')
         .update({ status: 'succeeded', stripe_refund_id: result.id, last_error: null })
         .eq('id', refund.id);
+      if (saved.error) {
+        // Stripe has refunded; only our record is behind. The next run sends the same
+        // idempotency key, gets the same refund back and records it then.
+        console.error('refund sent but not recorded', refund.id, saved.error.message);
+        unrecorded++;
+        continue;
+      }
       sent++;
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
-      await admin
+      const saved = await admin
         .from('refunds')
         .update({
           last_error: message,
           status: refund.attempts >= MAX_ATTEMPTS ? 'failed' : 'pending',
         })
         .eq('id', refund.id);
+      if (saved.error) {
+        console.error('refund failure not recorded', refund.id, saved.error.message);
+        unrecorded++;
+      }
     }
   }
-  return json({ leased: refunds?.length ?? 0, sent });
+  // A run that could not write its results answers 500, so it shows up in the cron log.
+  return json({ leased: refunds?.length ?? 0, sent, unrecorded }, unrecorded > 0 ? 500 : 200);
 });

@@ -30,14 +30,23 @@ Deno.serve(async (req) => {
     return json({ error: stockError.message, code: stockError.hint ?? 'reserve_failed' }, 409);
   }
 
+  let replaced: string | null = null;
   if (order.stripe_payment_intent_id) {
     const existing = await stripe.paymentIntents.retrieve(order.stripe_payment_intent_id);
-    if (existing.status !== 'canceled' && existing.status !== 'succeeded') {
-      return json({ client_secret: existing.client_secret });
+    if (existing.status === 'succeeded') {
+      // The card is already charged and the webhook is about to mark the order paid.
+      // Never start a second payment for the same order.
+      return json(
+        { error: 'payment received, waiting for confirmation', code: 'payment_confirming' },
+        409,
+      );
     }
+    if (existing.status !== 'canceled') return json({ client_secret: existing.client_secret });
+    replaced = existing.id;
   }
 
   // Idempotency key per order: a double tap or network retry cannot create two charges.
+  // After a cancelled payment the key names it, or Stripe would hand the dead one back.
   const intent = await stripe.paymentIntents.create(
     {
       amount: order.total_cents,
@@ -45,7 +54,7 @@ Deno.serve(async (req) => {
       automatic_payment_methods: { enabled: true },
       metadata: { order_id: order.id },
     },
-    { idempotencyKey: `order-${order.id}` },
+    { idempotencyKey: replaced ? `order-${order.id}-after-${replaced}` : `order-${order.id}` },
   );
   const { error } = await admin.rpc('set_order_payment_intent', {
     p_order: order.id,

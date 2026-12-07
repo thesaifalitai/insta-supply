@@ -1,6 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
-import { useQuery } from '@tanstack/react-query';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 
 import { unregisterPush } from './push';
@@ -22,9 +22,18 @@ type AuthState = {
   session: Session | null;
   /** null when signed in but the account has no role (no access to app data). */
   profile: Profile | null;
+  /** Set when the profile could not be loaded, which is not the same as having no role. */
+  profileError: Error | null;
+  retryProfile: () => void;
 };
 
-const AuthContext = createContext<AuthState>({ loading: true, session: null, profile: null });
+const AuthContext = createContext<AuthState>({
+  loading: true,
+  session: null,
+  profile: null,
+  profileError: null,
+  retryProfile: () => undefined,
+});
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -40,6 +49,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const userId = session?.user.id;
+
+  // Everything the app loaded belongs to the person who was signed in. When they sign
+  // out, or someone else signs in, it is dropped so the next person never sees it.
+  const queryClient = useQueryClient();
+  const previousUser = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (previousUser.current && previousUser.current !== userId) queryClient.clear();
+    previousUser.current = userId;
+  }, [userId, queryClient]);
+
   const profileQuery = useQuery({
     queryKey: ['profile', userId],
     enabled: Boolean(userId),
@@ -57,7 +76,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loading = !sessionLoaded || (Boolean(userId) && profileQuery.isPending);
 
   return (
-    <AuthContext.Provider value={{ loading, session, profile: profileQuery.data ?? null }}>
+    <AuthContext.Provider
+      value={{
+        loading,
+        session,
+        profile: profileQuery.data ?? null,
+        profileError: profileQuery.error,
+        retryProfile: () => void profileQuery.refetch(),
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

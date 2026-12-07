@@ -27,7 +27,7 @@ export default function ShopMoney() {
       </>
     );
   }
-  const balance = money.data.ledger.reduce((sum, e) => sum + e.amount_cents, 0);
+  const balance = money.data.balanceCents;
   const answer = (claimId: string, confirm: boolean) =>
     respond.mutate(
       { claimId, confirm },

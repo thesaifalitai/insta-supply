@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, Stack } from 'expo-router';
+import { Link, Stack, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 
@@ -30,6 +31,15 @@ export default function MyOrders() {
       return z.array(RowSchema).parse(data);
     },
   });
+
+  // An order changes while this list sits under its own page (paid, cancelled, delivered),
+  // so the list is read again every time the customer comes back to it.
+  const { refetch } = orders;
+  useFocusEffect(
+    useCallback(() => {
+      void refetch({ cancelRefetch: false });
+    }, [refetch]),
+  );
 
   return (
     <View style={styles.container}>

@@ -93,7 +93,13 @@ export function cancelBanner(order: ReceiptOrder): string | null {
 
 export type ReceiptGroup = {
   shop: string;
-  label: 'Fulfilled' | 'Partly refunded' | 'Cancelled / Refunded' | 'In progress';
+  label:
+    | 'Fulfilled'
+    | 'Partly refunded'
+    | 'Cancelled / Refunded'
+    | 'Pending'
+    | 'Accepted'
+    | 'In progress';
   items: { name: string; quantity: number; cents: number; refunded: boolean }[];
 };
 
@@ -104,6 +110,10 @@ export function receipt(order: ReceiptOrder) {
     if (DROPPED.has(p.status)) label = 'Cancelled / Refunded';
     else if (p.status === 'delivered' || p.status === 'delivery_failed') {
       label = anyRefunded ? 'Partly refunded' : 'Fulfilled';
+    } else if (order.paid_at && order.status !== 'cancelled') {
+      // A paid order waiting on its shops shows each shop's own answer.
+      if (p.status === 'pending') label = 'Pending';
+      else if (p.status === 'accepted') label = 'Accepted';
     }
     return {
       shop: p.shops.name,
