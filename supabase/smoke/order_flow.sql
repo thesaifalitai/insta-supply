@@ -1,4 +1,5 @@
 -- End-to-end order flow run as each real role, rolled back at the end.
+-- Every read is limited to the test order, so real orders in the database don't change the result.
 -- Run: supabase db query --remote --yes -f supabase/smoke/order_flow.sql
 begin;
 create temp table out (step text, ok text);
@@ -20,16 +21,16 @@ set local role authenticated;
 -- Grocer accepts, item y unavailable. Grocer must not see the pharmacy part.
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-a000-000000000501","role":"authenticated"}',true);
 select public.shop_respond('bbbbbbbb-0000-4000-a000-000000000001', true, array['cccccccc-0000-4000-a000-000000000002'::uuid]);
-insert into out select 'grocer sees 1 part, 0 orders', (select count(*) from public.order_parts)||' parts, '||(select count(*) from public.orders)||' orders';
+insert into out select 'grocer sees 1 part, 0 orders', (select count(*) from public.order_parts where order_id = 'aaaaaaaa-0000-4000-a000-000000000001')||' parts, '||(select count(*) from public.orders where id = 'aaaaaaaa-0000-4000-a000-000000000001')||' orders';
 -- Pharmacy rejects.
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-a000-000000000502","role":"authenticated"}',true);
 select public.shop_respond('bbbbbbbb-0000-4000-a000-000000000002', false);
 -- Driver 1: board shows the job without the address; claims it.
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-a000-000000000d01","role":"authenticated"}',true);
-insert into out select 'driver1 sees order before claim (want 0)', count(*)::text from public.orders;
-insert into out select 'board', (select stops||' stop, '||dropoff_area||', '||array_to_string(shop_names,',') from public.job_board());
+insert into out select 'driver1 sees order before claim (want 0)', count(*)::text from public.orders where id = 'aaaaaaaa-0000-4000-a000-000000000001';
+insert into out select 'board', (select stops||' stop, '||dropoff_area||', '||array_to_string(shop_names,',') from public.job_board() where order_id = 'aaaaaaaa-0000-4000-a000-000000000001');
 select public.claim_job('aaaaaaaa-0000-4000-a000-000000000001');
-insert into out select 'driver1 sees address after claim', (select delivery_address from public.orders);
+insert into out select 'driver1 sees address after claim', (select delivery_address from public.orders where id = 'aaaaaaaa-0000-4000-a000-000000000001');
 -- Driver 2 tries to claim the same job.
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-a000-000000000d02","role":"authenticated"}',true);
 do $$ begin perform public.claim_job('aaaaaaaa-0000-4000-a000-000000000001'); insert into out values ('driver2 claim','WRONGLY ALLOWED');
@@ -38,19 +39,20 @@ exception when others then insert into out values ('driver2 claim blocked', sqle
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-a000-000000000c01","role":"authenticated"}',true);
 do $$ begin perform public.cancel_my_order('aaaaaaaa-0000-4000-a000-000000000001'); insert into out values ('cancel after claim','WRONGLY ALLOWED');
 exception when others then insert into out values ('cancel after claim blocked', sqlerrm); end $$;
-insert into out select 'customer sees code rows (want 0)', count(*)::text from public.part_codes;
+insert into out select 'customer sees code rows (want 0)', count(*)::text from public.part_codes where part_id in (select id from public.order_parts where order_id = 'aaaaaaaa-0000-4000-a000-000000000001');
 -- Driver 1 picks up: wrong code then right code.
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-a000-000000000d01","role":"authenticated"}',true);
 insert into out select 'wrong code', public.confirm_pickup('bbbbbbbb-0000-4000-a000-000000000001','xxxx')::text;
 reset role;
-insert into out select 'right code', (select public.confirm_pickup('bbbbbbbb-0000-4000-a000-000000000001', pickup_code) from public.part_codes)::text
+insert into out select 'right code', (select public.confirm_pickup('bbbbbbbb-0000-4000-a000-000000000001', pickup_code) from public.part_codes where part_id = 'bbbbbbbb-0000-4000-a000-000000000001')::text
   from (select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-a000-000000000d01","role":"authenticated"}',true)) x;
 set local role authenticated;
 select public.complete_delivery('aaaaaaaa-0000-4000-a000-000000000001');
 reset role;
 insert into out select 'order status', status::text from public.orders where id='aaaaaaaa-0000-4000-a000-000000000001';
 insert into out select 'refunds', string_agg(amount_cents||' '||reason, '; ' order by amount_cents) from public.refunds where order_id='aaaaaaaa-0000-4000-a000-000000000001';
-insert into out select 'ledger', string_agg(kind||' '||amount_cents, '; ') from public.ledger_entries;
+insert into out select 'ledger', string_agg(kind||' '||amount_cents, '; ') from public.ledger_entries
+  where part_id in ('bbbbbbbb-0000-4000-a000-000000000001', 'bbbbbbbb-0000-4000-a000-000000000002');
 insert into out select 'attempts', code_attempts::text from public.order_parts where id='bbbbbbbb-0000-4000-a000-000000000001';
 select * from out;
 rollback;

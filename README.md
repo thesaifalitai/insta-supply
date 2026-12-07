@@ -23,7 +23,7 @@ Stripe is in test mode: pay with card `4242 4242 4242 4242`, any future date, an
 ## Screenshots
 
 One real order, start to finish, against the live backend
-([all 21 screenshots](docs/screenshots)): customer 1 orders from Green Grocer and Corner Pharmacy
+([all 21 screenshots](docs/screenshots), [2-minute recording](docs/walkthrough.mp4)): customer 1 orders from Green Grocer and Corner Pharmacy
 and pays with Stripe's test card; the webhook marks the order paid; the grocer accepts with one
 item unavailable and the pharmacy rejects; driver 1 claims the job, enters the grocer's pickup
 code and delivers; the customer's receipt shows both refunds, which Stripe confirmed. The
