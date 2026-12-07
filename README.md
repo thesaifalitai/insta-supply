@@ -20,6 +20,26 @@ All seven accounts use the password `InstaTest!2026`.
 Anyone can also sign up in the app; a new account is always a customer.
 Stripe is in test mode: pay with card `4242 4242 4242 4242`, any future date, any CVC.
 
+## Screenshots
+
+One real order, start to finish, against the live backend
+([all 21 screenshots](docs/screenshots)): customer 1 orders from Green Grocer and Corner Pharmacy
+and pays with Stripe's test card; the webhook marks the order paid; the grocer accepts with one
+item unavailable and the pharmacy rejects; driver 1 claims the job, enters the grocer's pickup
+code and delivers; the customer's receipt shows both refunds, which Stripe confirmed. The
+grocer's ledger gains $3.99, the one item it handed over (the $0.79 line is an earlier test
+order, where the bananas were the item delivered).
+
+| Customer | Shop | Driver |
+| --- | --- | --- |
+| ![Cart from two shops](docs/screenshots/04-customer-cart-two-shops.png) | ![Part to answer](docs/screenshots/08-shop-new-part.png) | ![Job board](docs/screenshots/13-driver-job-board.png) |
+| ![Out for delivery](docs/screenshots/16-customer-out-for-delivery.png) | ![Pickup code](docs/screenshots/10-shop-pickup-code.png) | ![Pickup code entry](docs/screenshots/15-driver-enter-pickup-code.png) |
+| ![Receipt](docs/screenshots/18-customer-receipt.png) | ![Money and ledger](docs/screenshots/21-shop-money-ledger.png) | ![At the door](docs/screenshots/17-driver-at-door.png) |
+
+These were captured from a phone-sized web build of the same code. The two Android-only
+parts are swapped for placeholders there: the map (a grey box) and Stripe's card sheet (the same
+test card, `pm_card_visa`, was confirmed through Stripe's API instead).
+
 ## Setup
 
 You need Node 22, the Supabase CLI (3.5.0) and, for the Android build, an Expo account.
@@ -118,12 +138,12 @@ can't create a new state.
 
 ## Proof: the four rules
 
-Each rule has its own pgTAP file in `supabase/tests/database/`, plus one for the decisions made after the code review. The tests run as the real
-signed-in roles (customer, shop, driver), so row level security and the checks inside each
+Each rule has its own pgTAP file in `supabase/tests/database/`, plus one for the decisions made
+after the code review. The tests run as the real signed-in roles (customer, shop, driver), so row level security and the checks inside each
 function decide every result, the same way they do for the app. CI runs them on every push
-against a fresh database built from the migrations (`Database rules (pgTAP)` job; first run:
-Files=4, Tests=44, Result: PASS; 45 after the review fixes). They were
-also run against the hosted database inside a rolled-back transaction: 57 of 57 pass.
+against a fresh database built from the migrations (`Database rules (pgTAP)` job; latest run:
+Files=5, Tests=57, Result: PASS). They were also run against the hosted database inside a
+rolled-back transaction: 57 of 57 pass.
 
 **1. Nobody pays for something they do not receive** (`01_nobody_pays.test.sql`, 10 checks)
 - An item the shop marks unavailable, a part the shop rejects, and an item damaged at the door
@@ -151,11 +171,6 @@ also run against the hosted database inside a rolled-back transaction: 57 of 57 
   address; another driver sees nothing. Drivers never see pickup codes.
 - No one can write a table directly or read raw driver locations.
 
-**After the review** (`05_review_decisions.test.sql`, 12 checks): a paid order cancelled
-before handover puts back the stock still at the shop, but never items marked unavailable;
-cancellation pushes give the reason and the exact refund; a payment with the wrong amount, or
-for no order, is recorded and never marks an order paid; a second unpaid order is refused.
-
 **4. The customer always knows what is coming, what is not, and what they paid**
 (`04_customer_knows.test.sql`, 9 checks)
 - Reading as the customer: the order status, which shop is coming and which is not, exactly
@@ -168,17 +183,21 @@ The app turns this into the order screen: status steps, a banner for each part t
 coming, and a receipt grouped by shop with charged, refunded and paid totals
 (`src/features/order/receipt.ts`, covered by `src/__tests__/receipt.test.ts`).
 
+**After the review** (`05_review_decisions.test.sql`, 12 checks): a paid order cancelled
+before handover puts back the stock still at the shop, but never items marked unavailable;
+cancellation pushes give the reason and the exact refund; a payment with the wrong amount, or
+for no order, is recorded and never marks an order paid; a second unpaid order is refused.
+
 ## What is not finished
 
-- **A real card payment in the app has not been run end to end yet.** The server side is tested
-  (a real test-mode PaymentIntent was created from a real order), but the card form only runs in
-  the APK, which is not built yet.
-- **APK.** Needs the Expo account linked (`eas init`) and an EAS build. Push notifications also
-  need that link: until then the app skips registering the device and the in-app banners still show.
-- **Driver map tiles** need a Google Maps API key in `GOOGLE_MAPS_API_KEY`.
+- **The card sheet has not been tried on a phone yet.** The full money path has run against the
+  live backend with Stripe's test card (see [Screenshots](#screenshots)): payment, webhook,
+  partial refunds that Stripe confirmed, and the shop's ledger. Typing the card into Stripe's own
+  sheet in the APK is the one step still to do by hand.
+- **Push notifications** are queued and sent through Expo; they reach a device only from the APK.
+- **Driver map:** the Maps key is set in the EAS build environment; the map has not been checked on a phone yet.
 - **Live updates use polling** every 5 seconds, not Supabase Realtime.
 - **Driver location is sent only while the app is open** (foreground), not in the background.
-  orders is released.
 - **Leaked-password protection** in Supabase Auth needs a paid plan and is off.
 - **Real payouts to shops** are not built; the brief says they are not needed. The ledger is the
   record of what each shop is owed.
