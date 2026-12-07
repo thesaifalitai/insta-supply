@@ -17,3 +17,12 @@ export function formatWait(seconds: number): string {
 export function attemptsLeft(used: number): number {
   return Math.max(0, MAX_CODE_ATTEMPTS - used);
 }
+
+/**
+ * Owner decision of 7 December 2026: a shop that rejected or never answered is not on
+ * the driver's route. The database already hides those parts from the driver; this
+ * keeps the screen right even if such a row arrives.
+ */
+export function onRoute(part: { status: string }): boolean {
+  return part.status !== 'rejected' && part.status !== 'timed_out';
+}

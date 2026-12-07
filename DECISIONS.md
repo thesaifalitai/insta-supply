@@ -58,3 +58,13 @@ Draft for the engineer to rewrite in their own words before committing. Each lin
 - **Payment that doesn't match its order, or has no order:** never marked paid; recorded in a `payment_anomalies` table for the operator to check and refund in Stripe; the webhook still answers 200 so Stripe stops retrying.
 - **Cancellations not caused by a shop:** no driver in 20 minutes, late payment after the stock hold, driver drop-out with no replacement, or customer cancellation: a push and an in-app banner give the reason and the exact refund, including the $5.00 fee when nothing was delivered.
 - **Unpaid orders:** one unpaid order per customer at a time; a new order is blocked until they pay for it or cancel it, which releases its stock.
+
+## After the second code review
+- **Shop accepts but marks items unavailable:** a push at once and a warning banner on the order: "<Shop> can't supply <qty> × <item>. Refund: $X.XX."
+- **Driver drops out with items on board:** the push and banner say "The driver dropped out before delivering your items from <Shop>. Refund: $X.XX.", and that the $5.00 fee is refunded when nothing in the order was delivered. Never "can't supply".
+- **Refused at the door with items flagged:** items flagged wrong or damaged are refunded (wrong comes off the shop's ledger, damaged does not). Good items and the fee are not refunded, unless every collected item was flagged: then the $5.00 fee is refunded too.
+- **Shop pill on the order:** Pending → Accepted → Picked up → Fulfilled / Partly refunded; "Cancelled / Refunded" for a dropped part; "Cancelled" when the order was cancelled before any payment.
+- **Driver and rejected shops:** a shop that rejected or timed out is hidden from the driver completely (its row, items and address), by Row Level Security and on the screen.
+- **Payment lands after the customer cancelled:** refunded in full; the reason stays "You cancelled the order"; one push and one banner: "You cancelled this order, so your payment of $X.XX (including the $5.00 delivery fee) is being refunded."
+- **Cart after a price or stock change:** the cart is synced to the live catalog (new prices, quantities cut to the stock left, out-of-stock or inactive items removed) and the customer is sent back to the Cart with a banner listing each change.
+- **Waiting for the payment confirmation:** once Stripe accepts the card the order shows "Confirming payment…" with a spinner; "Pay now" is hidden and "Cancel order" disabled until the order is paid, or for 30 seconds, after which the retry card returns.

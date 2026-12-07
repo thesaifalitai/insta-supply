@@ -91,6 +91,136 @@ describe('order receipt', () => {
     ]);
   });
 
+  it('tells the customer when a shop accepts without some items (owner decision, 7 December 2026)', () => {
+    const accepted: ReceiptOrder = {
+      ...order,
+      status: 'awaiting_driver',
+      order_parts: [
+        {
+          ...order.order_parts[0],
+          status: 'accepted',
+          order_items: [
+            { name: 'Milk', quantity: 2, unit_price_cents: 500, refunded: false },
+            {
+              name: 'Eggs',
+              quantity: 1,
+              unit_price_cents: 500,
+              refunded: true,
+              flag: 'unavailable',
+            },
+          ],
+        },
+      ],
+    };
+    expect(droppedBanners(accepted)).toEqual([
+      "Green Grocer can't supply 1 × Eggs. Refund: $5.00.",
+    ]);
+    // An item refunded at the door is not the shop failing to supply it.
+    const wrongAtDoor = {
+      ...accepted,
+      status: 'delivered',
+      order_parts: [
+        {
+          ...accepted.order_parts[0],
+          status: 'delivered',
+          order_items: [{ ...accepted.order_parts[0].order_items[1], flag: 'wrong' }],
+        },
+      ],
+    };
+    expect(droppedBanners(wrongAtDoor)).toEqual([]);
+  });
+
+  it('says the driver dropped out, never that the shop cannot supply', () => {
+    const dropped: ReceiptOrder = {
+      ...order,
+      status: 'awaiting_driver',
+      order_parts: [
+        {
+          status: 'needs_recovery',
+          arrived_at: '2026-12-07T10:00:00Z',
+          shops: { name: 'Green Grocer' },
+          order_items: [
+            { name: 'Milk', quantity: 2, unit_price_cents: 500, refunded: true, flag: 'missing' },
+            {
+              name: 'Eggs',
+              quantity: 1,
+              unit_price_cents: 500,
+              refunded: true,
+              flag: 'unavailable',
+            },
+          ],
+        },
+        { ...order.order_parts[1], status: 'accepted', order_items: [] },
+      ],
+      refunds: [
+        { amount_cents: 500, reason: 'items unavailable', status: 'succeeded' },
+        {
+          amount_cents: 1000,
+          reason: 'driver dropped out; items need recovery',
+          status: 'pending',
+        },
+      ],
+    };
+    expect(droppedBanners(dropped)).toEqual([
+      "Green Grocer can't supply 1 × Eggs. Refund: $5.00.",
+      'The driver dropped out before delivering your items from Green Grocer. Refund: $10.00.',
+    ]);
+    // Nothing in the order was delivered: the fee comes back too, and the banner says so.
+    const nothingLeft: ReceiptOrder = {
+      ...dropped,
+      status: 'cancelled',
+      order_parts: [dropped.order_parts[0]],
+      refunds: [
+        ...dropped.refunds,
+        { amount_cents: 500, reason: 'delivery fee: driver dropped out', status: 'pending' },
+      ],
+    };
+    expect(droppedBanners(nothingLeft).at(-1)).toBe(
+      'The driver dropped out before delivering your items from Green Grocer. Refund: $10.00.' +
+        ' The $5.00 delivery fee is refunded as well.',
+    );
+  });
+
+  it('labels each shop by where its part is', () => {
+    const onTheWay: ReceiptOrder = {
+      ...order,
+      status: 'out_for_delivery',
+      refunds: [],
+      order_parts: [{ ...order.order_parts[0], status: 'picked_up' }],
+    };
+    expect(receipt(onTheWay).groups.map((g) => g.label)).toEqual(['Picked up']);
+    // Cancelled before any payment: nothing was charged, so the word "Refunded" is left out.
+    const cancelledUnpaid = { ...onTheWay, status: 'cancelled', paid_at: null };
+    cancelledUnpaid.order_parts = [{ ...order.order_parts[0], status: 'pending' }];
+    expect(receipt(cancelledUnpaid).groups.map((g) => g.label)).toEqual(['Cancelled']);
+    // Cancelled after payment: the part was refunded.
+    const cancelledPaid = { ...cancelledUnpaid, paid_at: order.paid_at };
+    cancelledPaid.order_parts = [{ ...order.order_parts[0], status: 'cancelled' }];
+    expect(receipt(cancelledPaid).groups.map((g) => g.label)).toEqual(['Cancelled / Refunded']);
+  });
+
+  it('says one thing when a payment lands after the customer cancelled', () => {
+    const paidAfterCancel: ReceiptOrder = {
+      ...order,
+      status: 'cancelled',
+      cancel_reason: 'You cancelled the order',
+      total_cents: 1100,
+      order_parts: [{ ...order.order_parts[0], status: 'cancelled' }],
+      refunds: [
+        { amount_cents: 600, reason: 'paid after the customer cancelled', status: 'pending' },
+        {
+          amount_cents: 500,
+          reason: 'delivery fee: paid after the customer cancelled',
+          status: 'pending',
+        },
+      ],
+    };
+    expect(cancelBanner(paidAfterCancel)).toBe(
+      'You cancelled this order, so your payment of $11.00 (including the $5.00 delivery fee) is being refunded.',
+    );
+    expect(droppedBanners(paidAfterCancel)).toEqual([]);
+  });
+
   it('marks the steps, ending in Partially delivered', () => {
     expect(orderSteps(order).at(-1)).toEqual({ label: 'Partially delivered', state: 'done' });
     expect(current({ ...order, status: 'picking_up' })).toBe('Picking up');

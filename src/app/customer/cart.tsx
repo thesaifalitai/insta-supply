@@ -2,7 +2,16 @@ import { router, Stack } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { QuantityStepper } from '@/components/quantity-stepper';
-import { AmountRow, Divider, Button, Card, EmptyState, Text, typography } from '@/components/ui';
+import {
+  AmountRow,
+  Banner,
+  Divider,
+  Button,
+  Card,
+  EmptyState,
+  Text,
+  typography,
+} from '@/components/ui';
 import { cartTotals, groupByShop } from '@/features/cart/cart';
 import { useCart } from '@/features/cart/cart-context';
 import { formatCents } from '@/lib/money';
@@ -17,6 +26,11 @@ export default function Cart() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Stack.Screen options={{ title: 'Cart', headerRight: () => null }} />
+      {cart.changes.length > 0 ? (
+        <Banner tone="warning" title="Prices or stock changed, so your cart was updated">
+          {cart.changes.join('\n')}
+        </Banner>
+      ) : null}
       {groups.length === 0 ? <EmptyState>Your cart is empty.</EmptyState> : null}
       {groups.map((group) => (
         <Card key={group.shopId}>

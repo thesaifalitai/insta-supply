@@ -5,6 +5,7 @@ import {
   emptyCart,
   groupByShop,
   itemCount,
+  syncCart,
   type CartLine,
 } from '@/features/cart/cart';
 
@@ -56,6 +57,53 @@ describe('cartReducer', () => {
     ];
     const s = cartReducer(emptyCart, { type: 'replace', lines: corrected });
     expect(s.lines).toEqual([{ ...bandage, unitPriceCents: 549, quantity: 1 }]);
+  });
+});
+
+describe('syncing the cart with the live catalog (owner decision, 7 December 2026)', () => {
+  const egg = { ...banana, productId: 'p3', name: 'Eggs', unitPriceCents: 649, maxQuantity: 9 };
+  const tape = { ...bandage, productId: 'p4', name: 'Tape', unitPriceCents: 300 };
+  const lines: CartLine[] = [
+    { ...banana, quantity: 2 },
+    { ...bandage, quantity: 4 },
+    { ...egg, quantity: 1 },
+    { ...tape, quantity: 1 },
+  ];
+  const live = [
+    { id: 'p1', price_cents: 99, stock: 12 }, // re-priced
+    { id: 'p2', price_cents: 499, stock: 3 }, // fewer left than in the cart
+    { id: 'p3', price_cents: 649, stock: 0 }, // out of stock
+    // p4 is no longer sold, so the catalog does not return it
+  ];
+
+  it('updates prices, cuts quantities to the stock left and removes what is gone', () => {
+    const synced = syncCart(lines, live);
+    expect(synced.lines).toEqual([
+      { ...banana, unitPriceCents: 99, maxQuantity: 12, quantity: 2 },
+      { ...bandage, maxQuantity: 3, quantity: 3 },
+    ]);
+    expect(synced.changes).toEqual([
+      'Bananas: price changed from $0.79 to $0.99.',
+      'Bandages: quantity reduced from 4 to 3 (only 3 in stock).',
+      'Eggs: removed, out of stock.',
+      'Tape: removed, no longer available.',
+    ]);
+  });
+
+  it('reports nothing when the cart already matches the catalog', () => {
+    const upToDate = [{ id: 'p1', price_cents: 79, stock: 2 }];
+    expect(syncCart([{ ...banana, quantity: 2 }], upToDate)).toEqual({
+      lines: [{ ...banana, quantity: 2 }],
+      changes: [],
+    });
+  });
+
+  it('keeps the list of changes on the cart until the customer changes it', () => {
+    const synced = syncCart(lines, live);
+    let s = cartReducer(emptyCart, { type: 'replace', ...synced });
+    expect(s.changes).toHaveLength(4);
+    s = cartReducer(s, { type: 'decrement', productId: 'p2' });
+    expect(s.changes).toEqual([]);
   });
 });
 

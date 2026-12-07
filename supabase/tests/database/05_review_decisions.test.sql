@@ -47,8 +47,11 @@ select is((select cancel_reason from public.orders where id = 'aaaaaaaa-0000-400
 select is((select body from public.notifications where order_id = 'aaaaaaaa-0000-4000-a000-000000000001' and title = 'Order cancelled'),
   'You cancelled the order. Refund: $20.00 (includes the $5.00 delivery fee).',
   'the push states the reason and the whole order refund ($3 unavailable + $12 + $5 fee)');
-select is((select count(*) from public.notifications where order_id = 'aaaaaaaa-0000-4000-a000-000000000001'
-            and title like '%can''t supply%'), 0::bigint, 'no misleading "shop can''t supply" push');
+select results_eq(
+  $$ select body from public.notifications
+      where order_id = 'aaaaaaaa-0000-4000-a000-000000000001' and title like '%can''t supply%' $$,
+  array['Green Grocer can''t supply 1 × y. Refund: $3.00.'],
+  'the only "can''t supply" push is for the item the shop marked unavailable, none for the cancel');
 
 -- Paid order B (customer 2) nobody drives: the 20-minute timeout restocks.
 update public.products set stock = stock - 1 where id = '20000000-0000-4000-a000-000000000101';

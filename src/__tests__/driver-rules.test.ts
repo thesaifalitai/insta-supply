@@ -1,4 +1,4 @@
-import { attemptsLeft, formatWait, waitLeft } from '@/features/driver/rules';
+import { attemptsLeft, formatWait, onRoute, waitLeft } from '@/features/driver/rules';
 
 describe('driver rules', () => {
   const arrived = '2026-12-07T10:00:00.000Z';
@@ -12,6 +12,14 @@ describe('driver rules', () => {
   it('formats the wait', () => {
     expect(formatWait(300)).toBe('5:00');
     expect(formatWait(9)).toBe('0:09');
+  });
+  it('keeps only the shops the driver collects from on the route', () => {
+    const statuses = ['accepted', 'rejected', 'picked_up', 'timed_out', 'pickup_failed'];
+    expect(statuses.filter((status) => onRoute({ status }))).toEqual([
+      'accepted',
+      'picked_up',
+      'pickup_failed',
+    ]);
   });
   it('tracks code attempts left', () => {
     expect(attemptsLeft(0)).toBe(5);

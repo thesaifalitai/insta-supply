@@ -32,8 +32,9 @@ import {
   preselectedAddress,
 } from '@/features/addresses/addresses';
 import { useAddresses } from '@/features/addresses/api';
-import { cartTotals } from '@/features/cart/cart';
+import { cartTotals, syncCart } from '@/features/cart/cart';
 import { useCart } from '@/features/cart/cart-context';
+import { fetchLiveProducts } from '@/features/catalog/api';
 import {
   AddressMissingError,
   CartChangedError,
@@ -112,15 +113,28 @@ export default function Checkout() {
       dispatch({ type: 'clear' });
       // A first address was saved as the default, or a saved one was marked as used.
       void queryClient.invalidateQueries({ queryKey: ['addresses'] });
-      await pay(orderId).catch(() => 'cancelled');
-      router.replace({ pathname: '/customer/order/[id]', params: { id: orderId } });
+      const result = await pay(orderId).catch(() => 'cancelled' as const);
+      // When Stripe accepted the card, the order screen opens on "Confirming payment…".
+      router.replace({
+        pathname: '/customer/order/[id]',
+        params: result === 'paid' ? { id: orderId, confirming: '1' } : { id: orderId },
+      });
     } catch (e) {
       if (e instanceof UnpaidOrderError) {
         setError('You already have an unpaid order. Pay for it or cancel it in My orders first.');
       } else if (e instanceof CartChangedError) {
-        // Q11: prices or stock moved. Refresh the catalog and send them back to review.
-        await queryClient.invalidateQueries({ queryKey: ['products'] });
-        setError('Some prices or stock changed. Please review your cart and try again.');
+        // Q11: prices or stock moved. Bring the cart in line with the live catalog and
+        // send the customer back to it, with a list of what changed.
+        void queryClient.invalidateQueries({ queryKey: ['products'] });
+        const synced = await fetchLiveProducts(cart.lines.map((l) => l.productId))
+          .then((products) => syncCart(cart.lines, products))
+          .catch(() => null);
+        if (synced && synced.changes.length > 0) {
+          dispatch({ type: 'replace', lines: synced.lines, changes: synced.changes });
+          router.dismissTo('/customer/cart');
+        } else {
+          setError('Some prices or stock changed. Please review your cart and try again.');
+        }
       } else if (e instanceof AddressMissingError) {
         await queryClient.invalidateQueries({ queryKey: ['addresses'] });
         setPicked(null);

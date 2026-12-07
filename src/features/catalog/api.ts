@@ -15,6 +15,22 @@ export const ProductSchema = z.object({
 });
 export type Product = z.infer<typeof ProductSchema>;
 
+const LiveProductSchema = ProductSchema.pick({ id: true, price_cents: true, stock: true });
+
+/**
+ * The current price and stock of the given products, straight from the database. A
+ * product that is no longer sold is not returned: customers can only read active ones.
+ */
+export async function fetchLiveProducts(ids: string[]) {
+  const { data, error } = await supabase
+    .from('products')
+    .select('id, price_cents, stock')
+    .in('id', ids)
+    .eq('active', true);
+  if (error) throw error;
+  return z.array(LiveProductSchema).parse(data);
+}
+
 export function useShops() {
   return useQuery({
     queryKey: ['shops'],

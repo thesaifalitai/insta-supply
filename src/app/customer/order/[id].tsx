@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
 import { QueryState } from '@/components/query-state';
@@ -30,10 +30,22 @@ import { cancelBanner, droppedBanners, orderSteps, receipt } from '@/features/or
 import { formatCents } from '@/lib/money';
 import { colors, fontSize, radius, screen, sizes, spacing } from '@/theme';
 
+/** How long the screen waits for the payment confirmation before offering to pay again. */
+const CONFIRM_WAIT_MS = 30_000;
+
 /** Order tracking (Q19–Q21): steps, live driver, "not coming" banners, receipt and claims. */
 export default function OrderScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const order = useOrder(id);
+  const { id, confirming: justPaid } = useLocalSearchParams<{ id: string; confirming?: string }>();
+  // Stripe has accepted the card, but the order is only paid once the webhook says so.
+  // Until then (owner decision of 7 December 2026) the screen shows "Confirming payment…"
+  // with no way to pay twice or cancel, and after 30 seconds goes back to the retry card.
+  const [confirming, setConfirming] = useState(justPaid === '1');
+  useEffect(() => {
+    if (!confirming) return;
+    const timer = setTimeout(() => setConfirming(false), CONFIRM_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [confirming]);
+  const order = useOrder(id, confirming ? 1500 : 5000);
   const inProgress =
     order.data?.status === 'picking_up' || order.data?.status === 'out_for_delivery';
   const driver = useOrderDriver(id, inProgress);
@@ -78,7 +90,14 @@ export default function OrderScreen() {
     <ScrollView contentContainerStyle={styles.container}>
       {header}
 
-      {unpaid ? (
+      {unpaid && confirming ? (
+        <Card>
+          <View accessibilityRole="progressbar" style={styles.step}>
+            <ActivityIndicator color={colors.primary.main} />
+            <Text style={typography.title}>Confirming payment…</Text>
+          </View>
+        </Card>
+      ) : unpaid ? (
         <Card>
           <Text style={typography.title}>
             {o.status === 'payment_failed' ? 'Payment failed' : 'Waiting for payment'}
@@ -91,7 +110,10 @@ export default function OrderScreen() {
               setPaying(true);
               setError(null);
               pay(id)
-                .then(() => order.refetch())
+                .then((result) => {
+                  if (result === 'paid') setConfirming(true);
+                  return order.refetch();
+                })
                 .catch((e: Error) => setError(e.message))
                 .finally(() => setPaying(false));
             }}
@@ -137,6 +159,7 @@ export default function OrderScreen() {
         <Button
           label="Cancel order"
           variant="danger"
+          disabled={unpaid && confirming}
           style={hasAlerts ? undefined : styles.cancelGap}
           onPress={() =>
             Alert.alert('Cancel this order?', undefined, [
@@ -276,9 +299,11 @@ const GROUP_TONE: Record<string, Tone> = {
   Fulfilled: 'success',
   'Partly refunded': 'warning',
   'Cancelled / Refunded': 'error',
+  Cancelled: 'error',
   'In progress': 'info',
   Pending: 'warning',
   Accepted: 'success',
+  'Picked up': 'info',
 };
 
 const styles = StyleSheet.create({

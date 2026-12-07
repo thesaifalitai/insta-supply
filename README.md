@@ -153,13 +153,13 @@ can't create a new state.
 ## Proof: the four rules
 
 Each rule has its own pgTAP file in `supabase/tests/database/`, plus one for the decisions made
-after the code review, one for saved addresses, one for the payment method and one for the
-fixes from a second code review. The tests run as the real signed-in roles (customer, shop, driver), so row level security and the checks inside each
+after the code review, one for saved addresses, one for the payment method, one for the
+fixes from a second code review and one for the owner's decisions after it. The tests run as the real signed-in roles (customer, shop, driver), so row level security and the checks inside each
 function decide every result, the same way they do for the app. CI runs them on every push
 against a fresh database built from the migrations (`Database rules (pgTAP)` job; latest run:
-Files=8, Tests=120, Result: PASS). The first five were also run against the hosted database
+Files=9, Tests=142, Result: PASS). The first five were also run against the hosted database
 inside a rolled-back transaction (57 of 57 pass), and so were the next two (34 of 34 and 13 of 13).
-The eighth has run in CI only.
+The eighth and ninth have run in CI only.
 
 **1. Nobody pays for something they do not receive** (`01_nobody_pays.test.sql`, 10 checks)
 - An item the shop marks unavailable, a part the shop rejects, and an item damaged at the door
@@ -250,6 +250,27 @@ of the whole code base on 7 December 2026 found cases where a rule was not held.
 - Not covered by a test: stock is now given back in the same row order it is reserved in, and
   the Edge Functions' handling of a second Pay tap, a failed write after a refund and a failed
   push batch. These were read and type-checked, not exercised.
+
+**The owner's decisions after the second review**
+(`09_owner_decisions_after_second_review.test.sql`, 22 checks):
+- A shop accepts without one item: one push names the shop, the item and the refund. When that
+  shop later cannot hand over the rest, the second push counts only the rest.
+- A driver drops out with items on board: the push says the driver dropped out and what is
+  refunded, adds that the delivery fee comes back only when nothing is left to deliver, and
+  never reads "can't supply".
+- Refused at the door: with nothing flagged, nothing is refunded. With one item flagged wrong,
+  only that item is refunded and taken off its shop, and the fee is kept. With every collected
+  item flagged, both are refunded and the fee too, and the damaged one is not taken off the
+  shop. The same item cannot be flagged twice.
+- A driver reads only the shop that accepted (its row, its items, its address), not the one
+  that rejected or the one that timed out. The customer still sees all three.
+- A payment that lands after the customer cancelled: the order stays cancelled with the
+  customer's own reason, the whole payment is queued for refund once (the same event sent
+  twice changes nothing), exactly one more push goes out, and the stock is not taken again.
+- The parts of these decisions that live in the app (the banners, the shop pills, the cart
+  brought in line with the catalog) are covered by unit tests of their logic
+  (`receipt.test.ts`, `cart.test.ts`, `driver-rules.test.ts`). "Confirming payment…" is screen
+  state with a 30-second timer and has no automated test.
 
 ## What is not finished
 

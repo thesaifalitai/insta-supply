@@ -35,7 +35,7 @@ import {
   useDriverAction,
   useJobBoard,
 } from '@/features/driver/api';
-import { attemptsLeft, formatWait, waitLeft } from '@/features/driver/rules';
+import { attemptsLeft, formatWait, onRoute, waitLeft } from '@/features/driver/rules';
 import { useShareLocation } from '@/features/driver/use-share-location';
 import { colors, fonts, fontSize, letterSpacing, radius, screen, sizes, spacing } from '@/theme';
 
@@ -143,7 +143,7 @@ function ActiveOrderView({ order, action }: { order: ActiveOrder; action: Action
           </Banner>
         ) : null}
 
-        {order.order_parts.map((part) => (
+        {order.order_parts.filter(onRoute).map((part) => (
           <PartStop key={part.id} part={part} now={now} run={run} busy={action.isPending} />
         ))}
 
@@ -276,6 +276,9 @@ function DoorActions({
     .filter((p) => p.status === 'picked_up')
     .flatMap((p) => p.order_items.filter((i) => !i.refunded));
 
+  // Sent with a delivery and with a refusal alike: a flagged item is refunded either way.
+  const flagList = Object.entries(flags).map(([item_id, flag]) => ({ item_id, flag }));
+
   const cycle = (id: string) =>
     setFlags((f) => {
       const next = { ...f };
@@ -325,18 +328,13 @@ function DoorActions({
       <Button
         label="Delivered"
         disabled={busy}
-        onPress={() =>
-          run('complete_delivery', {
-            p_order: order.id,
-            p_flags: Object.entries(flags).map(([item_id, flag]) => ({ item_id, flag })),
-          })
-        }
+        onPress={() => run('complete_delivery', { p_order: order.id, p_flags: flagList })}
       />
       <Button
         label={left > 0 ? `No answer? Wait ${formatWait(left)}` : 'Customer absent or refused'}
         disabled={busy || left > 0}
         variant="secondary"
-        onPress={() => run('fail_delivery', { p_order: order.id })}
+        onPress={() => run('fail_delivery', { p_order: order.id, p_flags: flagList })}
       />
     </>
   );

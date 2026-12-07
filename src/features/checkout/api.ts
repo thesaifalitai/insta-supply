@@ -33,6 +33,9 @@ export async function placeOrder(lines: CartLine[], delivery: DeliveryChoice, to
   return z.uuid().parse(data);
 }
 
+/** create-payment-intent answers this code when the order's payment already succeeded at Stripe. */
+const PAYMENT_CONFIRMING = 'payment_confirming';
+
 /**
  * Opens Stripe's PaymentSheet for an unpaid order. Resolves 'paid' when Stripe accepts
  * the card; the order itself only becomes paid when the webhook confirms it, so the
@@ -49,6 +52,9 @@ export function usePayOrder() {
       // Show the function's own message (e.g. stock gone on retry) instead of a
       // generic "non-2xx" error.
       const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
+      // An earlier attempt already went through and is waiting for its confirmation:
+      // the same state as a card Stripe has just accepted.
+      if (body?.code === PAYMENT_CONFIRMING) return 'paid';
       throw new Error(body?.error ?? error.message);
     }
     const { client_secret } = z.object({ client_secret: z.string() }).parse(data);
@@ -116,11 +122,14 @@ const OrderSchema = z.object({
 });
 export type CustomerOrder = z.infer<typeof OrderSchema>;
 
-/** The customer's view of one order, polled every 5 seconds. */
-export function useOrder(orderId: string) {
+/**
+ * The customer's view of one order, polled every 5 seconds, or faster while the screen
+ * waits for a payment confirmation.
+ */
+export function useOrder(orderId: string, refetchInterval = 5000) {
   return useQuery({
     queryKey: ['order', orderId],
-    refetchInterval: 5000,
+    refetchInterval,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('orders')

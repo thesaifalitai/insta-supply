@@ -7,6 +7,8 @@ export type ReceiptItem = {
   quantity: number;
   unit_price_cents: number;
   refunded: boolean;
+  /** Why the customer did not get it: unavailable, wrong, damaged or missing. */
+  flag?: string | null;
 };
 export type ReceiptPart = {
   status: string;
@@ -29,6 +31,8 @@ const DROPPED = new Set(['rejected', 'timed_out', 'pickup_failed', 'cancelled', 
 // Parts the shop or pickup failed on. A part cancelled with the whole order gets the
 // order-level cancellation banner instead (owner decision 4).
 const SHOP_DROPPED = new Set(['rejected', 'timed_out', 'pickup_failed', 'needs_recovery']);
+/** The refund reason the server writes when a payment lands on an order the customer cancelled. */
+const PAID_AFTER_CANCEL = 'paid after the customer cancelled';
 
 export type Step = { label: string; state: 'done' | 'current' | 'todo' };
 
@@ -63,16 +67,44 @@ export function orderSteps(order: ReceiptOrder): Step[] {
 
 const lineCents = (i: ReceiptItem) => i.unit_price_cents * i.quantity;
 
-/** One banner per shop part that won't arrive, naming the items and the refund (Q21). */
+const sumCents = (items: ReceiptItem[]) => items.reduce((s, i) => s + lineCents(i), 0);
+
+function cantSupply(shop: string, items: ReceiptItem[]) {
+  const names = items.map((i) => `${i.quantity} × ${i.name}`).join(', ');
+  return `${shop} can't supply ${names || 'your items'}. Refund: ${formatUsd(sumCents(items))}.`;
+}
+
+/**
+ * One banner for everything that won't arrive, naming the shop, the items and the
+ * refund (Q21), in the same words as the push the server sends:
+ *  - a shop that dropped its whole part, or accepted but marked items unavailable;
+ *  - a driver who dropped out with a shop's items on board (owner decision of
+ *    7 December 2026: that is not the shop's doing, so it never reads "can't supply").
+ * A part cancelled with the whole order gets the order-level banner instead.
+ */
 export function droppedBanners(order: ReceiptOrder): string[] {
-  return order.order_parts
-    .filter((p) => SHOP_DROPPED.has(p.status))
-    .map((p) => {
-      const items = p.order_items.filter((i) => i.refunded);
-      const cents = items.reduce((s, i) => s + lineCents(i), 0);
-      const names = items.map((i) => `${i.quantity} × ${i.name}`).join(', ');
-      return `${p.shops.name} can't supply ${names || 'your items'}. Refund: ${formatUsd(cents)}.`;
-    });
+  const feeBack = order.refunds.some(
+    (r) => r.status !== 'failed' && r.reason.startsWith('delivery fee'),
+  );
+  return order.order_parts.flatMap((p) => {
+    if (p.status === 'cancelled') return [];
+    const refunded = p.order_items.filter((i) => i.refunded);
+    const unavailable = refunded.filter((i) => i.flag === 'unavailable');
+    if (p.status === 'needs_recovery') {
+      const onBoard = refunded.filter((i) => i.flag !== 'unavailable');
+      return [
+        ...(unavailable.length > 0 ? [cantSupply(p.shops.name, unavailable)] : []),
+        `The driver dropped out before delivering your items from ${p.shops.name}. ` +
+          `Refund: ${formatUsd(sumCents(onBoard))}.` +
+          (feeBack
+            ? ` The ${formatUsd(order.delivery_fee_cents)} delivery fee is refunded as well.`
+            : ''),
+      ];
+    }
+    if (SHOP_DROPPED.has(p.status)) return [cantSupply(p.shops.name, refunded)];
+    // The shop is supplying this part, but marked some of it unavailable when it accepted.
+    return unavailable.length > 0 ? [cantSupply(p.shops.name, unavailable)] : [];
+  });
 }
 
 /**
@@ -83,6 +115,14 @@ export function cancelBanner(order: ReceiptOrder): string | null {
   if (order.status !== 'cancelled') return null;
   const reason = order.cancel_reason ?? 'Your order was cancelled';
   if (!order.paid_at) return `${reason}. You were not charged.`;
+  // Owner decision of 7 December 2026: a payment that went through after the customer
+  // cancelled is refunded in full, and the banner says exactly that.
+  if (order.refunds.some((r) => r.reason.includes(PAID_AFTER_CANCEL))) {
+    return (
+      `You cancelled this order, so your payment of ${formatUsd(order.total_cents)} ` +
+      `(including the ${formatUsd(order.delivery_fee_cents)} delivery fee) is being refunded.`
+    );
+  }
   const counted = order.refunds.filter((r) => r.status !== 'failed');
   const cents = counted.reduce((s, r) => s + r.amount_cents, 0);
   const fee = counted.some((r) => r.reason.startsWith('delivery fee'));
@@ -97,8 +137,10 @@ export type ReceiptGroup = {
     | 'Fulfilled'
     | 'Partly refunded'
     | 'Cancelled / Refunded'
+    | 'Cancelled'
     | 'Pending'
     | 'Accepted'
+    | 'Picked up'
     | 'In progress';
   items: { name: string; quantity: number; cents: number; refunded: boolean }[];
 };
@@ -107,13 +149,16 @@ export function receipt(order: ReceiptOrder) {
   const groups: ReceiptGroup[] = order.order_parts.map((p) => {
     const anyRefunded = p.order_items.some((i) => i.refunded);
     let label: ReceiptGroup['label'] = 'In progress';
-    if (DROPPED.has(p.status)) label = 'Cancelled / Refunded';
+    // Cancelled before any payment: nothing was charged, so nothing is "refunded".
+    if (order.status === 'cancelled' && !order.paid_at) label = 'Cancelled';
+    else if (DROPPED.has(p.status)) label = 'Cancelled / Refunded';
     else if (p.status === 'delivered' || p.status === 'delivery_failed') {
       label = anyRefunded ? 'Partly refunded' : 'Fulfilled';
     } else if (order.paid_at && order.status !== 'cancelled') {
-      // A paid order waiting on its shops shows each shop's own answer.
+      // A paid order shows where each shop's part is: asked, accepted, collected.
       if (p.status === 'pending') label = 'Pending';
       else if (p.status === 'accepted') label = 'Accepted';
+      else if (p.status === 'picked_up') label = 'Picked up';
     }
     return {
       shop: p.shops.name,
