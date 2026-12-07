@@ -104,9 +104,13 @@ Supabase Postgres ──pg_cron──► timers, refunds, push queue
 Stripe ◄── Edge Functions: create-payment-intent, stripe-webhook, process-refunds, send-push
 ```
 
-- The app never writes a table directly. Every change (place an order, accept a part, claim a
-  job, confirm a pickup code, report a claim) is a `security definer` function that checks the
-  caller's role and the order's state, then changes everything in one transaction.
+- The app never writes an order, money or stock table directly. Every such change (place an
+  order, accept a part, claim a job, confirm a pickup code, report a claim) is a
+  `security definer` function that checks the caller's role and the order's state, then changes
+  everything in one transaction.
+- The one table the app writes itself is the customer's own address book (`addresses`). Row
+  level security lets a customer touch only their own rows, column grants keep the owner and
+  "last used" fields out of reach, and a trigger holds the limit of five and the single default.
 - Prices and totals are worked out in the database, never trusted from the phone.
 - Money moves through Stripe only. The database queues refunds; an Edge Function sends them to
   Stripe with an idempotency key, so a retry can never refund twice.
@@ -119,7 +123,8 @@ Stripe ◄── Edge Functions: create-payment-intent, stripe-webhook, process-
 | `profiles` | One row per account with its role: customer, shop or driver. |
 | `shops`, `shop_locations` | Each shop, its owner account and where it is. |
 | `products` | What a shop sells: price in cents, stock, and stock held for unpaid orders. |
-| `orders` | One per checkout: customer, address, items total, delivery fee, Stripe payment, status, driver, deadlines. |
+| `orders` | One per checkout: customer, its own copy of the delivery address, notes and phone, items total, delivery fee, Stripe payment, status, driver, deadlines. |
+| `addresses` | A customer's saved delivery addresses, five at most, one of them the default. Only that customer can read or change them. |
 | `order_parts` | The slice of an order that one shop handles, with its own status (pending, accepted, rejected, picked up, delivered…). |
 | `part_codes` | The pickup code for a part. Only that shop can read it; the driver must type it. |
 | `order_items` | The lines of a part, priced at checkout, with a refunded flag and why (unavailable, wrong, damaged, missing). |
@@ -146,11 +151,11 @@ can't create a new state.
 ## Proof: the four rules
 
 Each rule has its own pgTAP file in `supabase/tests/database/`, plus one for the decisions made
-after the code review. The tests run as the real signed-in roles (customer, shop, driver), so row level security and the checks inside each
+after the code review and one for saved addresses. The tests run as the real signed-in roles (customer, shop, driver), so row level security and the checks inside each
 function decide every result, the same way they do for the app. CI runs them on every push
 against a fresh database built from the migrations (`Database rules (pgTAP)` job; latest run:
-Files=5, Tests=57, Result: PASS). They were also run against the hosted database inside a
-rolled-back transaction: 57 of 57 pass.
+Files=6, Tests=86, Result: PASS). The first five were also run against the hosted database
+inside a rolled-back transaction (57 of 57 pass), and so was the saved-addresses file (29 of 29).
 
 **1. Nobody pays for something they do not receive** (`01_nobody_pays.test.sql`, 10 checks)
 - An item the shop marks unavailable, a part the shop rejects, and an item damaged at the door
@@ -195,12 +200,32 @@ before handover puts back the stock still at the shop, but never items marked un
 cancellation pushes give the reason and the exact refund; a payment with the wrong amount, or
 for no order, is recorded and never marks an order paid; a second unpaid order is refused.
 
+**Saved addresses** (`06_saved_addresses.test.sql`, 29 checks):
+- Address, neighbourhood and phone are required; the label defaults to "Home" and notes are optional.
+- Only the owning customer reads, edits or deletes a saved address. Another customer, a shop and
+  a driver see none, and nobody can add to, take over, or order with someone else's.
+- The first address typed at checkout is saved as the default. There is only ever one default.
+- An order placed with a saved address copies its address, neighbourhood and notes, with the
+  phone given for that order; the saved phone stays as it was.
+- Editing or deleting a saved address leaves every order untouched, and an order's address,
+  notes and phone cannot be changed afterwards, not even by server code.
+- A driver reads the order's address, notes and phone while the job is theirs, and nothing after
+  the delivery or a cancel. A shop reads no order at all.
+- A sixth saved address is refused by the database.
+
+Four of these rules were then broken on purpose, one at a time, inside rolled-back transactions
+on the hosted database (anyone may read addresses; no limit; an order's copy may change; a
+driver still reads after delivery). Each time the test file failed.
+
 ## What is not finished
 
-- **The card sheet has not been tried on a phone yet.** The full money path has run against the
-  live backend with Stripe's test card (see [Screenshots](#screenshots)): payment, webhook,
-  partial refunds that Stripe confirmed, and the shop's ledger. Typing the card into Stripe's own
-  sheet in the APK is the one step still to do by hand.
+- **Paying on a phone was tried once.** On 7 December 2026, on an Android 15 phone, Stripe's
+  card sheet opened in test mode from the APK, the test card was accepted and the order showed
+  as paid with its receipt. The rest of the money path (webhook, partial refunds that Stripe
+  confirmed, the shop's ledger) has run against the live backend from the web build (see
+  [Screenshots](#screenshots)), not yet end to end on the phone.
+- **Screenshots** were taken before the delivery address, order details and saved addresses
+  were added, so the checkout and order screens in them are older than the app.
 - **Push notifications** are queued and sent through Expo; they reach a device only from the APK.
 - **Driver map:** the Maps key is set in the EAS build environment; the map has not been checked on a phone yet.
 - **Live updates use polling** every 5 seconds, not Supabase Realtime.

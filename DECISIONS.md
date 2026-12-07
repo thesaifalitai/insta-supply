@@ -35,9 +35,15 @@ Draft for the engineer to rewrite in their own words before committing. Each lin
 
 ## Who sees what
 - **Shops:** only their own part (items, quantities, order ID, customer first name or initial, pickup code); never the address, phone, email, payment or other shops' items.
-- **Drivers:** before accepting, shop names and areas, number of stops, drop-off area; from accepting until delivery, shop addresses, item lists, customer address and phone; after delivery, address and phone hidden.
+- **Drivers:** before accepting, shop names and areas, number of stops, drop-off area; from accepting until delivery, shop addresses, item lists, customer address, delivery notes and phone; after delivery or cancel, all of it hidden.
 - **Customers:** shop names, items and each shop's status; from driver assignment to delivery, the driver's first name and live location.
 *Why:* each person sees only what they need, and only while they need it. Enforced with Row Level Security in the database.
+
+## Saved addresses
+- **Fields:** address, neighbourhood and phone are required; label (default "Home") and delivery notes are optional. The phone is stored on each address and copied onto the order, editable per order.
+- **Privacy:** only the owning customer sees or edits their saved addresses (Row Level Security). Shops never see any address or phone.
+- **Checkout:** with no saved address, the one typed at checkout is saved as the default when the order is created. Otherwise the default is pre-selected (or the most recently used or created), and the customer can switch or type a new one.
+- **Snapshot and limit:** an order copies address, notes and phone when it is created and that copy never changes, so editing or deleting a saved address touches no order. Maximum 5 saved addresses per customer, enforced in the database.
 
 ## What the customer sees
 - **Steps:** Paid → Waiting for shops (each shop Pending / Accepted / Rejected) → Driver assigned → Picking up (stop by stop) → Out for delivery (live map) → Delivered / Partially delivered.
