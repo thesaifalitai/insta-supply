@@ -17,8 +17,15 @@ const KIND_LABEL: Record<string, string> = {
 export default function ShopMoney() {
   const money = useShopMoney();
   const respond = useRespondClaim();
+  // Rendered while loading too, so the header never falls back to the route's file name.
+  const header = <Stack.Screen options={{ title: 'Money and claims' }} />;
   if (!money.data) {
-    return <QueryState isPending={money.isPending} error={money.error} onRetry={money.refetch} />;
+    return (
+      <>
+        {header}
+        <QueryState isPending={money.isPending} error={money.error} onRetry={money.refetch} />
+      </>
+    );
   }
   const balance = money.data.ledger.reduce((sum, e) => sum + e.amount_cents, 0);
   const answer = (claimId: string, confirm: boolean) =>
@@ -29,7 +36,7 @@ export default function ShopMoney() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Stack.Screen options={{ title: 'Money and claims' }} />
+      {header}
       <Card style={styles.balanceCard}>
         <Text style={styles.balanceLabel}>Owed to you</Text>
         <Text style={styles.balance}>{formatCents(balance)}</Text>
