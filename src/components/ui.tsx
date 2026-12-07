@@ -371,7 +371,11 @@ export function StatusChip({ status }: { status: string }) {
 
 export function Field({ label, style, ...props }: TextInputProps & { label?: string }) {
   const input = (
-    <TextInput placeholderTextColor={colors.text.muted} style={[styles.field, style]} {...props} />
+    <TextInput
+      placeholderTextColor={colors.text.muted}
+      style={[styles.field, props.multiline && styles.fieldMultiline, style]}
+      {...props}
+    />
   );
   if (!label) return input;
   return (
@@ -397,6 +401,45 @@ export function PasswordField({ style, ...props }: Omit<TextInputProps, 'secureT
         <Icon name={shown ? 'eye-off' : 'eye'} />
       </Pressable>
     </View>
+  );
+}
+
+/** One option of a pick-one list: a radio mark, a title, an optional badge, and what it stands for. */
+export function ChoiceRow({
+  selected,
+  title,
+  badge,
+  children,
+  ...props
+}: Omit<PressableProps, 'style' | 'children'> & {
+  selected: boolean;
+  title: string;
+  badge?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      style={({ pressed }) => [
+        styles.choice,
+        selected && styles.choiceSelected,
+        pressed && styles.pressed,
+      ]}
+      {...props}
+    >
+      <Icon
+        name={selected ? 'check-circle' : 'circle'}
+        color={selected ? colors.primary.main : colors.text.muted}
+      />
+      <View style={styles.choiceBody}>
+        <View style={styles.choiceTitle}>
+          <Text style={typography.label}>{title}</Text>
+          {badge ? <Pill label={badge} tone="info" /> : null}
+        </View>
+        {children}
+      </View>
+    </Pressable>
   );
 }
 
@@ -543,6 +586,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  /** Taller than one line, for notes. */
+  fieldMultiline: {
+    minHeight: sizes.control * 2,
+    paddingVertical: spacing[3],
+    textAlignVertical: 'top',
+  },
+  choice: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing[3],
+    padding: spacing[3],
+    borderWidth: 1,
+    borderColor: colors.border.strong,
+    borderRadius: radius.md,
+    backgroundColor: colors.background.control,
+  },
+  choiceSelected: { borderColor: colors.primary.main, backgroundColor: colors.primary.surface },
+  choiceBody: { flex: 1, gap: spacing[1] },
+  choiceTitle: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing[2] },
   divider: { height: 1, backgroundColor: colors.border.default, marginVertical: spacing[1] },
   amountRow: {
     flexDirection: 'row',

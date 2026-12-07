@@ -1,21 +1,36 @@
-import { z } from 'zod';
-
+import { type AddressForm, validateAddress, validatePhone } from '@/features/addresses/addresses';
 import type { CartLine } from '@/features/cart/cart';
 
-export const DeliverySchema = z.object({
-  address: z.string().trim().min(5, 'Enter the full delivery address.'),
-  area: z.string().trim().min(2, 'Enter the neighbourhood.'),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^[+\d][\d\s()-]{6,}$/, 'Enter a valid phone number.'),
-});
+/** Where an order goes: one of the customer's saved addresses, or an address typed at checkout. */
+export type DeliveryChoice =
+  { kind: 'saved'; addressId: string; phone: string } | { kind: 'typed'; form: AddressForm };
 
-export type DeliveryInput = z.infer<typeof DeliverySchema>;
+export function validateDelivery(choice: DeliveryChoice): string | null {
+  return choice.kind === 'saved' ? validatePhone(choice.phone) : validateAddress(choice.form);
+}
 
-export function validateDelivery(input: DeliveryInput): string | null {
-  const result = DeliverySchema.safeParse(input);
-  return result.success ? null : (result.error.issues[0]?.message ?? 'Invalid input.');
+/**
+ * The delivery part of what create_order receives. For a saved address only its id and
+ * the phone for this order are sent: the server copies the address, neighbourhood and
+ * notes from the saved row itself.
+ */
+export function toDeliveryArgs(choice: DeliveryChoice) {
+  if (choice.kind === 'saved') {
+    return {
+      p_address_id: choice.addressId,
+      p_delivery_address: '',
+      p_delivery_area: '',
+      p_delivery_phone: choice.phone.trim(),
+    };
+  }
+  const { form } = choice;
+  return {
+    p_delivery_address: form.address.trim(),
+    p_delivery_area: form.area.trim(),
+    p_delivery_phone: form.phone.trim(),
+    p_delivery_notes: form.notes.trim(),
+    p_address_label: form.label.trim(),
+  };
 }
 
 /** What create_order receives: ids and quantities only. Prices are re-read on the server. */

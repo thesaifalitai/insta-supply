@@ -150,6 +150,9 @@ function ActiveOrderView({ order, action }: { order: ActiveOrder; action: Action
         <Card>
           <IconHeading icon="map-pin">Deliver to</IconHeading>
           <Text style={typography.body}>{order.delivery_address}</Text>
+          {order.delivery_notes ? (
+            <Text style={typography.muted}>Notes: {order.delivery_notes}</Text>
+          ) : null}
           <Pressable
             accessibilityRole="link"
             hitSlop={4}

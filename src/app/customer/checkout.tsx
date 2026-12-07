@@ -1,34 +1,96 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { router, Stack } from 'expo-router';
+import { Link, router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 
-import { AmountRow, Divider, Banner, Button, Card, Field, Text, typography } from '@/components/ui';
+import { AddressFields } from '@/components/address-fields';
+import { QueryState } from '@/components/query-state';
+import {
+  AmountRow,
+  Banner,
+  Button,
+  Card,
+  ChoiceRow,
+  Divider,
+  Field,
+  Text,
+  typography,
+} from '@/components/ui';
+import {
+  type AddressForm,
+  EMPTY_ADDRESS,
+  inCheckoutOrder,
+  preselectedAddress,
+} from '@/features/addresses/addresses';
+import { useAddresses } from '@/features/addresses/api';
 import { cartTotals } from '@/features/cart/cart';
 import { useCart } from '@/features/cart/cart-context';
 import {
+  AddressMissingError,
   CartChangedError,
   placeOrder,
   UnpaidOrderError,
   usePayOrder,
 } from '@/features/checkout/api';
-import { validateDelivery } from '@/features/checkout/checkout';
+import { type DeliveryChoice, validateDelivery } from '@/features/checkout/checkout';
 import { formatCents } from '@/lib/money';
-import { screen } from '@/theme';
+import { screen, spacing } from '@/theme';
+
+/** The pick that stands for "type a new address" instead of a saved one. */
+const NEW = 'new';
 
 export default function Checkout() {
   const { cart, dispatch } = useCart();
   const totals = cartTotals(cart.lines);
   const pay = usePayOrder();
   const queryClient = useQueryClient();
-  const [address, setAddress] = useState('');
-  const [area, setArea] = useState('');
-  const [phone, setPhone] = useState('');
+  const addresses = useAddresses();
+  // Null until the customer picks: checkout then starts on the default address, or
+  // the most recently used or created one (owner decision 5).
+  const [picked, setPicked] = useState<string | null>(null);
+  // Null until the customer edits it: the order then gets the saved address's phone.
+  const [phone, setPhone] = useState<string | null>(null);
+  const [form, setForm] = useState<AddressForm>(EMPTY_ADDRESS);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Rendered while loading too, so the header never falls back to the route's file name.
+  const header = <Stack.Screen options={{ title: 'Checkout', headerRight: () => null }} />;
+
+  if (!addresses.data) {
+    return (
+      <>
+        {header}
+        <QueryState
+          isPending={addresses.isPending}
+          error={addresses.error}
+          onRetry={addresses.refetch}
+        />
+      </>
+    );
+  }
+  const saved = inCheckoutOrder(addresses.data);
+  // A pick that was deleted meanwhile falls back to the pre-selected address.
+  const selected =
+    picked === NEW ? null : (saved.find((a) => a.id === picked) ?? preselectedAddress(saved));
+
+  const choose = (id: string) => {
+    setPicked(id);
+    setPhone(null);
+    setError(null);
+  };
+
   async function onPay() {
-    const delivery = { address, area, phone };
+    const delivery: DeliveryChoice = selected
+      ? { kind: 'saved', addressId: selected.id, phone: phone ?? selected.phone }
+      : { kind: 'typed', form };
     const invalid = validateDelivery(delivery);
     if (invalid) return setError(invalid);
     setBusy(true);
@@ -38,6 +100,8 @@ export default function Checkout() {
       // The order exists now; the cart is done whether or not this payment attempt
       // succeeds, because a failed payment is retried from the order screen (Q4).
       dispatch({ type: 'clear' });
+      // A first address was saved as the default, or a saved one was marked as used.
+      void queryClient.invalidateQueries({ queryKey: ['addresses'] });
       await pay(orderId).catch(() => 'cancelled');
       router.replace({ pathname: '/customer/order/[id]', params: { id: orderId } });
     } catch (e) {
@@ -47,6 +111,10 @@ export default function Checkout() {
         // Q11: prices or stock moved. Refresh the catalog and send them back to review.
         await queryClient.invalidateQueries({ queryKey: ['products'] });
         setError('Some prices or stock changed. Please review your cart and try again.');
+      } else if (e instanceof AddressMissingError) {
+        await queryClient.invalidateQueries({ queryKey: ['addresses'] });
+        setPicked(null);
+        setError('That saved address was deleted. Choose another one and try again.');
       } else {
         setError(e instanceof Error ? e.message : 'Something went wrong.');
       }
@@ -61,31 +129,53 @@ export default function Checkout() {
       style={styles.flex}
     >
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Stack.Screen options={{ title: 'Checkout', headerRight: () => null }} />
+        {header}
         <Card>
           <Text style={typography.heading}>Delivery</Text>
-          <Field
-            accessibilityLabel="Delivery address"
-            label="Delivery address"
-            placeholder="Delivery address"
-            value={address}
-            onChangeText={setAddress}
-          />
-          <Field
-            accessibilityLabel="Neighbourhood"
-            label="Neighbourhood"
-            placeholder="Neighbourhood (shown to drivers)"
-            value={area}
-            onChangeText={setArea}
-          />
-          <Field
-            accessibilityLabel="Phone"
-            inputMode="tel"
-            label="Phone"
-            placeholder="Phone"
-            value={phone}
-            onChangeText={setPhone}
-          />
+          {saved.length > 0 ? (
+            <View accessibilityRole="radiogroup" style={styles.choices}>
+              {saved.map((address) => (
+                <ChoiceRow
+                  key={address.id}
+                  selected={address.id === selected?.id}
+                  title={address.label}
+                  badge={address.is_default ? 'Default' : undefined}
+                  onPress={() => choose(address.id)}
+                >
+                  <Text style={typography.body}>{address.address}</Text>
+                  <Text style={typography.muted}>{address.area}</Text>
+                  {address.notes ? (
+                    <Text style={typography.muted}>Notes: {address.notes}</Text>
+                  ) : null}
+                </ChoiceRow>
+              ))}
+              <ChoiceRow selected={!selected} title="A new address" onPress={() => choose(NEW)} />
+            </View>
+          ) : null}
+          {selected ? (
+            <Field
+              accessibilityLabel="Phone for this order"
+              inputMode="tel"
+              label="Phone for this order"
+              placeholder="Phone"
+              maxLength={30}
+              value={phone ?? selected.phone}
+              onChangeText={setPhone}
+            />
+          ) : (
+            <AddressFields value={form} onChange={setForm} showLabel={saved.length === 0} />
+          )}
+          {saved.length === 0 ? (
+            <Text style={typography.caption}>
+              This address is saved as your default when you place the order.
+            </Text>
+          ) : (
+            <Link href="/customer/addresses" asChild>
+              <Pressable accessibilityRole="link" hitSlop={8} style={styles.manage}>
+                <Text style={typography.link}>Manage addresses</Text>
+              </Pressable>
+            </Link>
+          )}
         </Card>
         <Card>
           <AmountRow label="Items" value={formatCents(totals.itemsCents)} />
@@ -103,4 +193,6 @@ export default function Checkout() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { padding: screen.padding, gap: screen.gap },
+  choices: { gap: spacing[2] },
+  manage: { alignSelf: 'flex-start' },
 });

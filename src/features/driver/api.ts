@@ -32,6 +32,7 @@ const ActiveSchema = z.object({
   status: z.string(),
   delivery_address: z.string(),
   delivery_phone: z.string(),
+  delivery_notes: z.string(),
   door_arrived_at: z.string().nullable(),
   order_parts: z.array(
     z.object({
@@ -66,7 +67,7 @@ export function useActiveOrder() {
       const { data, error } = await supabase
         .from('orders')
         .select(
-          'id, status, delivery_address, delivery_phone, door_arrived_at, ' +
+          'id, status, delivery_address, delivery_phone, delivery_notes, door_arrived_at, ' +
             'order_parts(id, status, arrived_at, code_attempts, ' +
             'shops(name, shop_locations(address)), order_items(id, name, quantity, refunded))',
         )

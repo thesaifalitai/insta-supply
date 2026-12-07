@@ -168,6 +168,7 @@ export default function OrderScreen() {
         <Text style={typography.body}>{o.delivery_address}</Text>
         <Text style={typography.muted}>{o.delivery_area}</Text>
         <Text style={typography.muted}>{o.delivery_phone}</Text>
+        {o.delivery_notes ? <Text style={typography.muted}>Notes: {o.delivery_notes}</Text> : null}
       </Card>
 
       <Text style={[typography.heading, styles.section]}>Receipt</Text>

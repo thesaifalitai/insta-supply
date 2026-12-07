@@ -2,26 +2,33 @@ import { useStripe } from '@stripe/stripe-react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
+import { isAddressMissing } from '@/features/addresses/addresses';
 import type { CartLine } from '@/features/cart/cart';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase';
 
-import { type DeliveryInput, isCartChanged, isUnpaidOrder, toOrderItems } from './checkout';
+import {
+  type DeliveryChoice,
+  isCartChanged,
+  isUnpaidOrder,
+  toDeliveryArgs,
+  toOrderItems,
+} from './checkout';
 
 export class CartChangedError extends Error {}
 export class UnpaidOrderError extends Error {}
+export class AddressMissingError extends Error {}
 
 /** Creates a pending_payment order. The server re-prices the cart and rejects stale totals. */
-export async function placeOrder(lines: CartLine[], delivery: DeliveryInput, totalCents: number) {
+export async function placeOrder(lines: CartLine[], delivery: DeliveryChoice, totalCents: number) {
   const { data, error } = await supabase.rpc('create_order', {
     p_items: toOrderItems(lines),
-    p_delivery_address: delivery.address.trim(),
-    p_delivery_area: delivery.area.trim(),
-    p_delivery_phone: delivery.phone.trim(),
+    ...toDeliveryArgs(delivery),
     p_expected_total_cents: totalCents,
   });
   if (isCartChanged(error)) throw new CartChangedError(error!.message);
   if (isUnpaidOrder(error)) throw new UnpaidOrderError(error!.message);
+  if (isAddressMissing(error)) throw new AddressMissingError(error!.message);
   if (error) throw error;
   return z.uuid().parse(data);
 }
@@ -71,6 +78,7 @@ const OrderSchema = z.object({
   delivery_address: z.string(),
   delivery_area: z.string(),
   delivery_phone: z.string(),
+  delivery_notes: z.string(),
   order_parts: z.array(
     z.object({
       id: z.uuid(),
@@ -106,7 +114,7 @@ export function useOrder(orderId: string) {
         .from('orders')
         .select(
           'id, status, total_cents, delivery_fee_cents, delivered_at, paid_at, cancel_reason, ' +
-            'created_at, delivery_address, delivery_area, delivery_phone, ' +
+            'created_at, delivery_address, delivery_area, delivery_phone, delivery_notes, ' +
             'order_parts(id, status, arrived_at, shops(name), ' +
             'order_items(id, name, quantity, unit_price_cents, refunded, flag)), ' +
             'claims(item_id, status), refunds(amount_cents, reason, status)',

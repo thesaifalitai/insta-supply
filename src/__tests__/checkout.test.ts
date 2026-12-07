@@ -1,4 +1,9 @@
-import { isCartChanged, toOrderItems, validateDelivery } from '@/features/checkout/checkout';
+import {
+  isCartChanged,
+  toDeliveryArgs,
+  toOrderItems,
+  validateDelivery,
+} from '@/features/checkout/checkout';
 
 describe('checkout helpers', () => {
   it('sends only ids and quantities, never prices', () => {
@@ -20,10 +25,44 @@ describe('checkout helpers', () => {
     expect(isCartChanged({ hint: null })).toBe(false);
     expect(isCartChanged(null)).toBe(false);
   });
-  it('validates delivery details', () => {
-    const ok = { address: '1 King St W', area: 'Annex', phone: '+1 416 555 0100' };
-    expect(validateDelivery(ok)).toBeNull();
-    expect(validateDelivery({ ...ok, phone: 'abc' })).toMatch(/phone/i);
-    expect(validateDelivery({ ...ok, address: '' })).toMatch(/address/i);
+  it('validates an address typed at checkout', () => {
+    const form = {
+      label: '',
+      address: '1 King St W',
+      area: 'Annex',
+      phone: '+1 416 555 0100',
+      notes: '',
+    };
+    expect(validateDelivery({ kind: 'typed', form })).toBeNull();
+    expect(validateDelivery({ kind: 'typed', form: { ...form, phone: 'abc' } })).toMatch(/phone/i);
+    expect(validateDelivery({ kind: 'typed', form: { ...form, address: '' } })).toMatch(/address/i);
+  });
+  it('validates only the phone for a saved address', () => {
+    expect(validateDelivery({ kind: 'saved', addressId: 'a1', phone: '555-0100' })).toBeNull();
+    expect(validateDelivery({ kind: 'saved', addressId: 'a1', phone: '' })).toMatch(/phone/i);
+  });
+  it('sends a saved address by id with the phone for this order, never its text', () => {
+    expect(toDeliveryArgs({ kind: 'saved', addressId: 'a1', phone: ' 555-0199 ' })).toEqual({
+      p_address_id: 'a1',
+      p_delivery_address: '',
+      p_delivery_area: '',
+      p_delivery_phone: '555-0199',
+    });
+  });
+  it('sends a typed address with its notes and label', () => {
+    const form = {
+      label: 'Office',
+      address: ' 1 King St W ',
+      area: 'Annex',
+      phone: '555-0100',
+      notes: 'Buzzer 4',
+    };
+    expect(toDeliveryArgs({ kind: 'typed', form })).toEqual({
+      p_delivery_address: '1 King St W',
+      p_delivery_area: 'Annex',
+      p_delivery_phone: '555-0100',
+      p_delivery_notes: 'Buzzer 4',
+      p_address_label: 'Office',
+    });
   });
 });

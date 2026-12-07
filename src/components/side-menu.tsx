@@ -24,6 +24,7 @@ const MENU: Record<Role, MenuItem[]> = {
     { label: 'Shops', icon: 'shopping-bag', href: '/customer' },
     { label: 'My orders', icon: 'package', href: '/customer/orders' },
     { label: 'Cart', icon: 'shopping-cart', href: '/customer/cart' },
+    { label: 'Addresses', icon: 'map-pin', href: '/customer/addresses' },
   ],
   shop: [
     { label: 'Orders', icon: 'inbox', href: '/shop' },
