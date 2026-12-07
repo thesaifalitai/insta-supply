@@ -167,6 +167,7 @@ export default function OrderScreen() {
         <IconHeading icon="map-pin">Deliver to</IconHeading>
         <Text style={typography.body}>{o.delivery_address}</Text>
         <Text style={typography.muted}>{o.delivery_area}</Text>
+        <Text style={typography.muted}>{o.delivery_phone}</Text>
       </Card>
 
       <Text style={[typography.heading, styles.section]}>Receipt</Text>
@@ -231,6 +232,17 @@ export default function OrderScreen() {
         ) : null}
         <Divider />
         <AmountRow label="You paid" value={formatCents(r.netCents)} bold />
+      </Card>
+
+      <Card>
+        <IconHeading icon="file-text">Order details</IconHeading>
+        <AmountRow label="Placed" value={new Date(o.created_at).toLocaleString()} />
+        <View>
+          <Text style={typography.muted}>Order ID</Text>
+          <Text selectable style={typography.caption}>
+            {o.id}
+          </Text>
+        </View>
       </Card>
     </ScrollView>
   );
