@@ -153,11 +153,13 @@ can't create a new state.
 ## Proof: the four rules
 
 Each rule has its own pgTAP file in `supabase/tests/database/`, plus one for the decisions made
-after the code review, one for saved addresses and one for the payment method. The tests run as the real signed-in roles (customer, shop, driver), so row level security and the checks inside each
+after the code review, one for saved addresses, one for the payment method and one for the
+fixes from a second code review. The tests run as the real signed-in roles (customer, shop, driver), so row level security and the checks inside each
 function decide every result, the same way they do for the app. CI runs them on every push
 against a fresh database built from the migrations (`Database rules (pgTAP)` job; latest run:
-Files=7, Tests=104, Result: PASS). The first five were also run against the hosted database
-inside a rolled-back transaction (57 of 57 pass), and so were the last two (34 of 34 and 13 of 13).
+Files=8, Tests=120, Result: PASS). The first five were also run against the hosted database
+inside a rolled-back transaction (57 of 57 pass), and so were the next two (34 of 34 and 13 of 13).
+The eighth has run in CI only.
 
 **1. Nobody pays for something they do not receive** (`01_nobody_pays.test.sql`, 10 checks)
 - An item the shop marks unavailable, a part the shop rejects, and an item damaged at the door
@@ -234,6 +236,20 @@ driver still reads after delivery). Each time the test file failed.
   digits in the brand, even from server code.
 - For a payment that is not a card, only the method type is kept.
 - Broken on purpose in the same way (anyone may read the payment method): the file failed.
+
+**Fixes from the second code review** (`08_review_fixes.test.sql`, 16 checks). A second review
+of the whole code base on 7 December 2026 found cases where a rule was not held. No rule changed:
+- Checkout without the total the customer saw, or without a cart, is refused and creates no order.
+- A payment event without an amount never marks an order paid and is recorded for the operator;
+  the right amount still pays it.
+- A job whose 20 minutes are over is off the job board and cannot be taken, and the timeout then
+  cancels it for a full refund. A job inside its 20 minutes can still be taken.
+- A shop's balance is its whole ledger added up in the database (one credit and 150 debits in
+  the test), another shop's entries are not in it, a customer or a driver reads zero, and
+  someone who is not signed in cannot ask.
+- Not covered by a test: stock is now given back in the same row order it is reserved in, and
+  the Edge Functions' handling of a second Pay tap, a failed write after a refund and a failed
+  push batch. These were read and type-checked, not exercised.
 
 ## What is not finished
 
