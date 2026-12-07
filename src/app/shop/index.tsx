@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { QueryState } from '@/components/query-state';
+import { MenuButton } from '@/components/side-menu';
 import {
   BrandTitle,
   Button,
@@ -16,7 +17,6 @@ import {
 } from '@/components/ui';
 import { type ShopPart, useRespond, useShopParts } from '@/features/shop/api';
 import { acceptLabel, sortParts, toggleId } from '@/features/shop/parts';
-import { signOut } from '@/lib/auth';
 import { formatCents } from '@/lib/money';
 import { colors, fontSize, letterSpacing, radius, screen, sizes, spacing } from '@/theme';
 
@@ -29,7 +29,7 @@ export default function ShopHome() {
         options={{
           title: 'Orders',
           headerTitle: () => <BrandTitle title="Orders" />,
-          headerLeft: () => <HeaderLink label="Sign out" icon="log-out" onPress={signOut} />,
+          headerLeft: () => <MenuButton />,
           headerRight: () => (
             <Link href="/shop/money" asChild>
               <HeaderLink label="Money" icon="dollar-sign" />

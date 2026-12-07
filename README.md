@@ -28,7 +28,7 @@ Stripe is in test mode: pay with card `4242 4242 4242 4242`, any future date, an
 ## Screenshots
 
 One real order, start to finish, against the live backend
-([all 21 screenshots](docs/screenshots), [2-minute recording](docs/walkthrough.mp4)): customer 1 orders from Green Grocer and Corner Pharmacy
+([all screenshots](docs/screenshots), [2-minute recording](docs/walkthrough.mp4)): customer 1 orders from Green Grocer and Corner Pharmacy
 and pays with Stripe's test card; the webhook marks the order paid; the grocer accepts with one
 item unavailable and the pharmacy rejects; driver 1 claims the job, enters the grocer's pickup
 code and delivers; the customer's receipt shows both refunds, which Stripe confirmed. The
@@ -40,6 +40,7 @@ orders, one credit each).
 | ![Cart from two shops](docs/screenshots/04-customer-cart-two-shops.png) | ![Part to answer](docs/screenshots/08-shop-new-part.png) | ![Job board](docs/screenshots/13-driver-job-board.png) |
 | ![Out for delivery](docs/screenshots/16-customer-out-for-delivery.png) | ![Pickup code](docs/screenshots/10-shop-pickup-code.png) | ![Pickup code entry](docs/screenshots/15-driver-enter-pickup-code.png) |
 | ![Receipt](docs/screenshots/18-customer-receipt.png) | ![Money and ledger](docs/screenshots/21-shop-money-ledger.png) | ![At the door](docs/screenshots/17-driver-at-door.png) |
+| ![Side menu](docs/screenshots/22-customer-side-menu.png) | ![Shop side menu](docs/screenshots/23-shop-side-menu.png) | ![Driver side menu](docs/screenshots/24-driver-side-menu.png) |
 
 These were captured from a phone-sized web build of the same code. The two Android-only
 parts are swapped for placeholders there: the map (a grey box) and Stripe's card sheet (the same

@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 
 import { QueryState } from '@/components/query-state';
+import { MenuButton } from '@/components/side-menu';
 import {
   Banner,
   BrandTitle,
@@ -21,7 +22,6 @@ import {
   Divider,
   EmptyState,
   Field,
-  HeaderLink,
   Icon,
   IconHeading,
   Pill,
@@ -37,7 +37,6 @@ import {
 } from '@/features/driver/api';
 import { attemptsLeft, formatWait, waitLeft } from '@/features/driver/rules';
 import { useShareLocation } from '@/features/driver/use-share-location';
-import { signOut } from '@/lib/auth';
 import { colors, fonts, fontSize, letterSpacing, radius, screen, sizes, spacing } from '@/theme';
 
 type Action = ReturnType<typeof useDriverAction>;
@@ -54,7 +53,7 @@ export default function DriverHome() {
         options={{
           title: active.data ? 'Current order' : 'Jobs',
           headerTitle: () => <BrandTitle title={active.data ? 'Current order' : 'Jobs'} />,
-          headerLeft: () => <HeaderLink label="Sign out" icon="log-out" onPress={signOut} />,
+          headerLeft: () => <MenuButton />,
         }}
       />
       {!active.isSuccess ? (

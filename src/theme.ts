@@ -25,6 +25,12 @@ export const colors = {
     inverse: '#FFFFFF',
   },
   border: { default: '#E5E7EB', strong: '#CBD5E1' },
+  /** Layers over other colours: the dimmed screen behind the menu, white washes on blue. */
+  overlay: {
+    scrim: 'rgba(15, 23, 42, 0.45)',
+    onBrand: 'rgba(255, 255, 255, 0.15)',
+    onBrandStrong: 'rgba(255, 255, 255, 0.2)',
+  },
 } as const;
 
 /** Font family per weight: Android cannot synthesise weights for a custom font. */
@@ -65,6 +71,9 @@ export const sizes = {
   iconSmall: 16,
   iconTile: 44,
   iconGlyph: 22,
+  avatar: 64,
+  menuTile: 40,
+  menuMaxWidth: 340,
   stepper: 40,
   stepDot: 24,
   checkbox: 20,

@@ -2,9 +2,9 @@ import { Link, Stack } from 'expo-router';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { QueryState } from '@/components/query-state';
-import { BrandTitle, HeaderLink, IconRow, PressableCard } from '@/components/ui';
+import { MenuButton } from '@/components/side-menu';
+import { BrandTitle, IconRow, PressableCard } from '@/components/ui';
 import { useShops } from '@/features/catalog/api';
-import { signOut } from '@/lib/auth';
 import { screen, spacing } from '@/theme';
 
 export default function CustomerHome() {
@@ -15,7 +15,7 @@ export default function CustomerHome() {
         options={{
           title: 'Shops',
           headerTitle: () => <BrandTitle title="Shops" />,
-          headerLeft: () => <HeaderLink label="Sign out" icon="log-out" onPress={signOut} />,
+          headerLeft: () => <MenuButton />,
         }}
       />
       {shops.data ? (
