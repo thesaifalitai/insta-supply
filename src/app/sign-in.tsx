@@ -1,6 +1,7 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Banner, Button, Card, Field, Lockup, typography } from '@/components/ui';
 import { validateSignIn } from '@/features/auth/sign-in-schema';
@@ -12,6 +13,12 @@ export default function SignIn() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const insets = useSafeAreaInsets();
+  // No header on this screen, so the content keeps clear of the status and navigation bars itself.
+  const safeArea = {
+    paddingTop: insets.top + spacing[6],
+    paddingBottom: insets.bottom + spacing[6],
+  };
 
   async function onSubmit() {
     const input = { email: email.trim(), password };
@@ -30,7 +37,10 @@ export default function SignIn() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.flex}
     >
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[styles.container, safeArea]}
+        keyboardShouldPersistTaps="handled"
+      >
         <Lockup />
         <Card style={styles.form}>
           <Field

@@ -1,6 +1,7 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Banner, Button, Card, Field, Lockup, Text, typography } from '@/components/ui';
 import { validateSignUp } from '@/features/auth/sign-up-schema';
@@ -15,6 +16,12 @@ export default function SignUp() {
   const [error, setError] = useState<string | null>(null);
   const [checkEmail, setCheckEmail] = useState(false);
   const [busy, setBusy] = useState(false);
+  const insets = useSafeAreaInsets();
+  // No header on this screen, so the content keeps clear of the status and navigation bars itself.
+  const safeArea = {
+    paddingTop: insets.top + spacing[6],
+    paddingBottom: insets.bottom + spacing[6],
+  };
 
   async function onSubmit() {
     const input = { fullName: fullName.trim(), email: email.trim(), password };
@@ -37,7 +44,7 @@ export default function SignUp() {
 
   if (checkEmail) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, safeArea]}>
         <Card style={styles.form}>
           <Text style={[typography.title, styles.center]}>Check your email</Text>
           <Text style={[typography.body, typography.muted, styles.center]}>
@@ -58,7 +65,10 @@ export default function SignUp() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.flex}
     >
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[styles.container, safeArea]}
+        keyboardShouldPersistTaps="handled"
+      >
         <Lockup />
         <Card style={styles.form}>
           <Field

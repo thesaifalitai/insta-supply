@@ -48,8 +48,8 @@ function RootNavigator() {
   return (
     <Stack screenOptions={stackOptions}>
       <Stack.Protected guard={!session}>
-        <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
-        <Stack.Screen name="sign-up" options={{ title: 'Create account' }} />
+        <Stack.Screen name="sign-in" options={{ title: 'Sign in', headerShown: false }} />
+        <Stack.Screen name="sign-up" options={{ title: 'Create account', headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={Boolean(session) && !profile}>
         <Stack.Screen name="no-access" options={{ title: 'No access' }} />
