@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
   },
   doneDot: { backgroundColor: colors.success.main, borderColor: colors.success.main },
   currentDot: { backgroundColor: colors.primary.surface, borderColor: colors.primary.main },
-  todoDot: { backgroundColor: colors.background.card, borderColor: colors.border.strong },
+  todoDot: { backgroundColor: colors.background.control, borderColor: colors.border.strong },
   check: { color: colors.text.inverse, fontSize: fontSize.xs, fontWeight: '700' },
   stepLabel: { fontSize: fontSize.md },
   done: { color: colors.text.secondary },

@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border.default,
-    backgroundColor: colors.background.muted,
+    backgroundColor: colors.background.control,
   },
   itemOff: { backgroundColor: colors.error.surface, borderColor: colors.error.main },
   checkbox: {
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.border.strong,
-    backgroundColor: colors.background.card,
+    backgroundColor: colors.background.control,
     alignItems: 'center',
     justifyContent: 'center',
   },

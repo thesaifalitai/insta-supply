@@ -15,7 +15,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, fonts, fontSize, radius, shadows, sizes, spacing } from '@/theme';
+import { colors, fonts, fontSize, radius, sizes, spacing } from '@/theme';
 
 // ─── Text ────────────────────────────────────────────────────────────────────
 
@@ -325,8 +325,8 @@ export function EmptyState({ children }: { children: string }) {
 
 const buttonStyles = StyleSheet.create({
   primary: { backgroundColor: colors.primary.main },
-  secondary: { backgroundColor: colors.background.card, borderColor: colors.border.strong },
-  danger: { backgroundColor: colors.background.card, borderColor: colors.error.main },
+  secondary: { backgroundColor: colors.background.control, borderColor: colors.border.strong },
+  danger: { backgroundColor: colors.background.control, borderColor: colors.error.main },
   ghost: { backgroundColor: 'transparent' },
 });
 
@@ -374,7 +374,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border.default,
     padding: spacing[4],
     gap: spacing[2],
-    ...shadows.card,
   },
   cardPressed: { backgroundColor: colors.background.muted },
   banner: { borderRadius: radius.md, borderLeftWidth: 4, padding: spacing[3], gap: spacing[1] },
@@ -393,7 +392,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border.strong,
     borderRadius: radius.md,
-    backgroundColor: colors.background.card,
+    backgroundColor: colors.background.control,
     paddingHorizontal: spacing[3],
     fontSize: fontSize.md,
     fontFamily: fonts.regular,
@@ -423,7 +422,7 @@ export const stackOptions = {
     fontSize: fontSize.lg,
     color: colors.text.primary,
   },
-  headerStyle: { backgroundColor: colors.background.card },
+  headerStyle: { backgroundColor: colors.background.screen },
   headerTintColor: colors.primary.main,
   contentStyle: { backgroundColor: colors.background.screen },
 } as const;

@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border.default,
-    backgroundColor: colors.background.muted,
+    backgroundColor: colors.background.control,
   },
   doorItemFlagged: { backgroundColor: colors.error.surface, borderColor: colors.error.main },
   pressed: { opacity: 0.85 },
