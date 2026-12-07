@@ -1,18 +1,11 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 
+import { Banner, Button, Card, Field, Text } from '@/components/ui';
 import { validateSignIn } from '@/features/auth/sign-in-schema';
 import { supabase } from '@/lib/supabase';
+import { colors, fonts, fontSize, spacing } from '@/theme';
 
 export default function SignIn() {
   const [email, setEmail] = useState('');
@@ -37,9 +30,9 @@ export default function SignIn() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={styles.container}
     >
-      <View style={styles.form}>
-        <Text style={styles.title}>InstaSupply</Text>
-        <TextInput
+      <Text style={styles.brand}>InstaSupply</Text>
+      <Card style={styles.form}>
+        <Field
           accessibilityLabel="Email"
           autoCapitalize="none"
           autoComplete="email"
@@ -47,9 +40,8 @@ export default function SignIn() {
           placeholder="Email"
           value={email}
           onChangeText={setEmail}
-          style={styles.input}
         />
-        <TextInput
+        <Field
           accessibilityLabel="Password"
           autoComplete="password"
           placeholder="Password"
@@ -57,41 +49,30 @@ export default function SignIn() {
           value={password}
           onChangeText={setPassword}
           onSubmitEditing={onSubmit}
-          style={styles.input}
         />
-        {error ? (
-          <Text accessibilityRole="alert" style={styles.error}>
-            {error}
-          </Text>
-        ) : null}
-        <Pressable
-          accessibilityRole="button"
-          disabled={busy}
-          onPress={onSubmit}
-          style={[styles.button, busy && styles.buttonBusy]}
-        >
-          {busy ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.buttonText}>Sign in</Text>
-          )}
-        </Pressable>
-        <Link href="/sign-up" style={styles.link}>
-          New here? Create an account
-        </Link>
-      </View>
+        {error ? <Banner tone="error">{error}</Banner> : null}
+        <Button label="Sign in" busy={busy} onPress={onSubmit} />
+      </Card>
+      <Link href="/sign-up" style={styles.link}>
+        New here? Create an account
+      </Link>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', padding: 24 },
-  form: { gap: 12 },
-  title: { fontSize: 28, fontWeight: '700', textAlign: 'center', marginBottom: 12 },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, fontSize: 16 },
-  error: { color: '#b00020' },
-  button: { backgroundColor: '#208AEF', padding: 14, borderRadius: 8, alignItems: 'center' },
-  buttonBusy: { opacity: 0.6 },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  link: { color: '#208AEF', fontSize: 16, textAlign: 'center', marginTop: 8 },
+  container: { flex: 1, justifyContent: 'center', padding: spacing[6], gap: spacing[4] },
+  brand: {
+    fontSize: fontSize['3xl'],
+    fontWeight: '800',
+    color: colors.primary.main,
+    textAlign: 'center',
+  },
+  form: { gap: spacing[3], padding: spacing[5] },
+  link: {
+    color: colors.primary.main,
+    fontFamily: fonts.semibold,
+    fontSize: fontSize.md,
+    textAlign: 'center',
+  },
 });

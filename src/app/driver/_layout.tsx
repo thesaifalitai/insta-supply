@@ -1,5 +1,7 @@
 import { Stack } from 'expo-router';
 
+import { stackOptions } from '@/components/ui';
+
 export default function DriverLayout() {
-  return <Stack screenOptions={{ headerTitleAlign: 'center' }} />;
+  return <Stack screenOptions={stackOptions} />;
 }

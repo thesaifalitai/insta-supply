@@ -1,4 +1,7 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+
+import { Banner, Button } from '@/components/ui';
+import { colors, spacing } from '@/theme';
 
 /** Shared loading / error view for react-query screens. */
 export function QueryState({
@@ -13,17 +16,15 @@ export function QueryState({
   if (isPending) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator />
+        <ActivityIndicator color={colors.primary.main} />
       </View>
     );
   }
   if (error) {
     return (
       <View style={styles.center}>
-        <Text style={styles.error}>Could not load: {error.message}</Text>
-        <Pressable accessibilityRole="button" onPress={onRetry} style={styles.button}>
-          <Text>Try again</Text>
-        </Pressable>
+        <Banner tone="error">{`Could not load: ${error.message}`}</Banner>
+        <Button label="Try again" variant="secondary" onPress={onRetry} />
       </View>
     );
   }
@@ -31,7 +32,5 @@ export function QueryState({
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
-  error: { color: '#b00020', textAlign: 'center' },
-  button: { padding: 10, borderWidth: 1, borderRadius: 8 },
+  center: { flex: 1, justifyContent: 'center', gap: spacing[3], padding: spacing[6] },
 });

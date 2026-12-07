@@ -1,12 +1,22 @@
 import { Link, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { QueryState } from '@/components/query-state';
+import {
+  Button,
+  Card,
+  EmptyState,
+  HeaderLink,
+  StatusChip,
+  Text,
+  typography,
+} from '@/components/ui';
 import { type ShopPart, useRespond, useShopParts } from '@/features/shop/api';
 import { acceptLabel, sortParts, toggleId } from '@/features/shop/parts';
 import { signOut } from '@/lib/auth';
 import { formatCents } from '@/lib/money';
+import { colors, fontSize, radius, screen, spacing } from '@/theme';
 
 /** The shop's incoming parts: answer new ones, show the pickup code for accepted ones. */
 export default function ShopHome() {
@@ -16,14 +26,10 @@ export default function ShopHome() {
       <Stack.Screen
         options={{
           title: 'Orders',
-          headerLeft: () => (
-            <Pressable accessibilityRole="button" onPress={signOut}>
-              <Text style={styles.link}>Sign out</Text>
-            </Pressable>
-          ),
+          headerLeft: () => <HeaderLink label="Sign out" onPress={signOut} />,
           headerRight: () => (
-            <Link href="/shop/money" style={styles.link}>
-              Money
+            <Link href="/shop/money" asChild>
+              <HeaderLink label="Money" />
             </Link>
           ),
         }}
@@ -33,7 +39,7 @@ export default function ShopHome() {
           data={sortParts(parts.data)}
           keyExtractor={(p) => p.id}
           contentContainerStyle={styles.list}
-          ListEmptyComponent={<Text style={styles.empty}>No orders yet.</Text>}
+          ListEmptyComponent={<EmptyState>No orders yet.</EmptyState>}
           renderItem={({ item }) => <PartCard part={item} />}
         />
       ) : (
@@ -63,22 +69,22 @@ function PartCard({ part }: { part: ShopPart }) {
   }
 
   return (
-    <View style={styles.card}>
+    <Card>
       <View style={styles.header}>
-        <Text style={styles.title}>
+        <Text style={typography.label}>
           {part.customer_label} · #{part.order_id.slice(0, 8)}
         </Text>
-        <Text style={styles.status}>{part.status.replaceAll('_', ' ')}</Text>
+        <StatusChip status={part.status} />
       </View>
 
       {part.order_items.map((item) => {
         const off = unavailable.includes(item.id) || item.flag === 'unavailable';
         const row = (
-          <View style={styles.item}>
-            <Text style={[styles.itemName, off && styles.off]}>
+          <View style={[styles.item, pending && styles.selectable, off && styles.itemOff]}>
+            <Text style={[styles.itemName, off && typography.struck]}>
               {item.quantity} × {item.name}
             </Text>
-            <Text style={off ? styles.off : undefined}>
+            <Text style={off ? typography.struck : typography.label}>
               {formatCents(item.unit_price_cents * item.quantity)}
             </Text>
           </View>
@@ -100,33 +106,28 @@ function PartCard({ part }: { part: ShopPart }) {
 
       {pending ? (
         <>
-          <Text style={styles.hint}>Tap an item to mark it unavailable.</Text>
+          <Text style={typography.caption}>Tap an item to mark it unavailable.</Text>
           <View style={styles.actions}>
-            <Pressable
-              accessibilityRole="button"
+            <Button
+              label="Reject"
+              variant="danger"
               disabled={respond.isPending}
               onPress={confirmReject}
-              style={[styles.button, styles.reject]}
-            >
-              <Text style={styles.rejectText}>Reject</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
+              style={styles.action}
+            />
+            <Button
+              label={acceptLabel(unavailable.length, part.order_items.length)}
               disabled={respond.isPending}
               onPress={() => submit(true)}
-              style={[styles.button, styles.accept]}
-            >
-              <Text style={styles.acceptText}>
-                {acceptLabel(unavailable.length, part.order_items.length)}
-              </Text>
-            </Pressable>
+              style={styles.action}
+            />
           </View>
         </>
       ) : null}
 
       {part.status === 'accepted' && part.part_codes ? (
         <View style={styles.codeBox}>
-          <Text>Show this code to the driver</Text>
+          <Text style={typography.muted}>Show this code to the driver</Text>
           <Text
             accessibilityLabel={`Pickup code ${part.part_codes.pickup_code.split('').join(' ')}`}
             style={styles.code}
@@ -135,29 +136,40 @@ function PartCard({ part }: { part: ShopPart }) {
           </Text>
         </View>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  list: { padding: 16, gap: 12 },
-  empty: { textAlign: 'center', opacity: 0.6, marginTop: 24 },
-  link: { color: '#208AEF', fontSize: 16 },
-  card: { borderWidth: 1, borderColor: '#ddd', borderRadius: 12, padding: 12, gap: 8 },
-  header: { flexDirection: 'row', justifyContent: 'space-between' },
-  title: { fontSize: 16, fontWeight: '600' },
-  status: { textTransform: 'capitalize', opacity: 0.7 },
-  item: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
-  itemName: { flex: 1 },
-  off: { textDecorationLine: 'line-through', opacity: 0.5 },
-  hint: { fontSize: 13, opacity: 0.6 },
-  actions: { flexDirection: 'row', gap: 8 },
-  button: { flex: 1, padding: 12, borderRadius: 8, alignItems: 'center' },
-  reject: { borderWidth: 1, borderColor: '#b00020' },
-  rejectText: { color: '#b00020', fontWeight: '600' },
-  accept: { backgroundColor: '#208AEF' },
-  acceptText: { color: '#fff', fontWeight: '600' },
-  codeBox: { alignItems: 'center', padding: 12, backgroundColor: '#f2f7ff', borderRadius: 8 },
-  code: { fontSize: 40, fontWeight: '800', letterSpacing: 8 },
+  list: { padding: screen.padding, gap: screen.gap },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  item: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: spacing[2],
+    gap: spacing[2],
+  },
+  selectable: {
+    paddingHorizontal: spacing[3],
+    borderRadius: radius.md,
+    backgroundColor: colors.background.muted,
+  },
+  itemOff: { backgroundColor: colors.error.surface },
+  itemName: { flex: 1, fontSize: fontSize.md },
+  actions: { flexDirection: 'row', gap: spacing[2] },
+  action: { flex: 1 },
+  codeBox: {
+    alignItems: 'center',
+    padding: spacing[4],
+    backgroundColor: colors.primary.surface,
+    borderRadius: radius.lg,
+    gap: spacing[1],
+  },
+  code: {
+    fontWeight: '800',
+    fontSize: 40,
+    letterSpacing: 8,
+    color: colors.primary.dark,
+  },
 });

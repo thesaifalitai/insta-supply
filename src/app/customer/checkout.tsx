@@ -1,15 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-} from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
+import { AmountRow, Divider, Banner, Button, Card, Field, Text, typography } from '@/components/ui';
 import { cartTotals } from '@/features/cart/cart';
 import { useCart } from '@/features/cart/cart-context';
 import {
@@ -20,6 +14,7 @@ import {
 } from '@/features/checkout/api';
 import { validateDelivery } from '@/features/checkout/checkout';
 import { formatCents } from '@/lib/money';
+import { screen } from '@/theme';
 
 export default function Checkout() {
   const { cart, dispatch } = useCart();
@@ -63,52 +58,40 @@ export default function Checkout() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Stack.Screen options={{ title: 'Checkout', headerRight: () => null }} />
-      <TextInput
-        accessibilityLabel="Delivery address"
-        placeholder="Delivery address"
-        value={address}
-        onChangeText={setAddress}
-        style={styles.input}
-      />
-      <TextInput
-        accessibilityLabel="Neighbourhood"
-        placeholder="Neighbourhood (shown to drivers)"
-        value={area}
-        onChangeText={setArea}
-        style={styles.input}
-      />
-      <TextInput
-        accessibilityLabel="Phone"
-        inputMode="tel"
-        placeholder="Phone"
-        value={phone}
-        onChangeText={setPhone}
-        style={styles.input}
-      />
-      <Text style={styles.total}>Total {formatCents(totals.totalCents)}</Text>
-      {error ? (
-        <Text accessibilityRole="alert" style={styles.error}>
-          {error}
-        </Text>
-      ) : null}
-      <Pressable
-        accessibilityRole="button"
-        disabled={busy || cart.lines.length === 0}
-        onPress={onPay}
-        style={[styles.button, (busy || cart.lines.length === 0) && styles.disabled]}
-      >
-        {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Pay</Text>}
-      </Pressable>
+      <Card>
+        <Text style={typography.heading}>Delivery</Text>
+        <Field
+          accessibilityLabel="Delivery address"
+          placeholder="Delivery address"
+          value={address}
+          onChangeText={setAddress}
+        />
+        <Field
+          accessibilityLabel="Neighbourhood"
+          placeholder="Neighbourhood (shown to drivers)"
+          value={area}
+          onChangeText={setArea}
+        />
+        <Field
+          accessibilityLabel="Phone"
+          inputMode="tel"
+          placeholder="Phone"
+          value={phone}
+          onChangeText={setPhone}
+        />
+      </Card>
+      <Card>
+        <AmountRow label="Items" value={formatCents(totals.itemsCents)} />
+        <AmountRow label="Delivery" value={formatCents(totals.deliveryFeeCents)} />
+        <Divider />
+        <AmountRow label="Total" value={formatCents(totals.totalCents)} bold />
+      </Card>
+      {error ? <Banner tone="error">{error}</Banner> : null}
+      <Button label="Pay" busy={busy} disabled={cart.lines.length === 0} onPress={onPay} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, gap: 12 },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, fontSize: 16 },
-  total: { fontSize: 18, fontWeight: '700', textAlign: 'right' },
-  error: { color: '#b00020' },
-  button: { backgroundColor: '#208AEF', padding: 14, borderRadius: 8, alignItems: 'center' },
-  disabled: { opacity: 0.5 },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  container: { padding: screen.padding, gap: screen.gap },
 });

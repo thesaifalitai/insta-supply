@@ -1,9 +1,20 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
 import { QueryState } from '@/components/query-state';
+import {
+  AmountRow,
+  Banner,
+  Button,
+  Card,
+  Divider,
+  Pill,
+  type Tone,
+  Text,
+  typography,
+} from '@/components/ui';
 import {
   useCancelOrder,
   useCreateClaim,
@@ -14,6 +25,7 @@ import {
 import { canClaim } from '@/features/checkout/claims';
 import { cancelBanner, droppedBanners, orderSteps, receipt } from '@/features/order/receipt';
 import { formatCents } from '@/lib/money';
+import { colors, fontSize, radius, screen, spacing } from '@/theme';
 
 /** Order tracking (Q19–Q21): steps, live driver, "not coming" banners, receipt and claims. */
 export default function OrderScreen() {
@@ -48,52 +60,45 @@ export default function OrderScreen() {
       <Stack.Screen options={{ title: 'Order' }} />
 
       {unpaid ? (
-        <>
-          <Text style={styles.status}>
+        <Card>
+          <Text style={typography.title}>
             {o.status === 'payment_failed' ? 'Payment failed' : 'Waiting for payment'}
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            style={styles.button}
+          <Button
+            label={o.status === 'payment_failed' ? 'Try again' : 'Pay now'}
             onPress={() =>
               pay(id)
                 .then(() => order.refetch())
                 .catch((e: Error) => setError(e.message))
             }
-          >
-            <Text style={styles.buttonText}>
-              {o.status === 'payment_failed' ? 'Try again' : 'Pay now'}
-            </Text>
-          </Pressable>
-        </>
+          />
+        </Card>
       ) : o.status === 'cancelled' ? (
         <>
-          <Text style={styles.status}>Cancelled</Text>
-          {cancelled ? (
-            <View accessibilityRole="alert" style={styles.banner}>
-              <Text>{cancelled}</Text>
-            </View>
-          ) : null}
+          <Text style={typography.title}>Cancelled</Text>
+          {cancelled ? <Banner tone="warning">{cancelled}</Banner> : null}
         </>
       ) : (
-        <View style={styles.steps}>
+        <Card style={styles.steps}>
           {orderSteps(o).map((s) => (
-            <Text key={s.label} style={[styles.step, styles[s.state]]}>
-              {s.state === 'done' ? '✓ ' : s.state === 'current' ? '● ' : '○ '}
-              {s.label}
-            </Text>
+            <View key={s.label} style={styles.step}>
+              <View style={[styles.dot, styles[`${s.state}Dot`]]}>
+                {s.state === 'done' ? <Text style={styles.check}>✓</Text> : null}
+              </View>
+              <Text style={[styles.stepLabel, styles[s.state]]}>{s.label}</Text>
+            </View>
           ))}
           {o.status === 'delivery_failed' ? (
-            <Text style={styles.warning}>{"Delivery failed: the driver couldn't reach you."}</Text>
+            <Banner tone="error">{"Delivery failed: the driver couldn't reach you."}</Banner>
           ) : null}
-        </View>
+        </Card>
       )}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Banner tone="error">{error}</Banner> : null}
 
       {canCancel ? (
-        <Pressable
-          accessibilityRole="button"
-          style={styles.secondaryButton}
+        <Button
+          label="Cancel order"
+          variant="danger"
           onPress={() =>
             Alert.alert('Cancel this order?', undefined, [
               { text: 'Keep it', style: 'cancel' },
@@ -104,29 +109,24 @@ export default function OrderScreen() {
               },
             ])
           }
-        >
-          <Text style={styles.secondaryButtonText}>Cancel order</Text>
-        </Pressable>
+        />
       ) : null}
 
       {r.failedRefundCents > 0 ? (
-        <View accessibilityRole="alert" style={styles.failed}>
-          <Text style={styles.title}>Refund failed — contact support with your order ID</Text>
-          <Text>
-            {formatCents(r.failedRefundCents)} could not be refunded. Order ID: {o.id}
-          </Text>
-        </View>
+        <Banner tone="error" title="Refund failed — contact support with your order ID">
+          {`${formatCents(r.failedRefundCents)} could not be refunded. Order ID: ${o.id}`}
+        </Banner>
       ) : null}
 
       {droppedBanners(o).map((b) => (
-        <View key={b} accessibilityRole="alert" style={styles.banner}>
-          <Text>{b}</Text>
-        </View>
+        <Banner key={b} tone="warning">
+          {b}
+        </Banner>
       ))}
 
       {inProgress && driver.data ? (
-        <View style={styles.card}>
-          <Text style={styles.title}>{driver.data.first_name} is on the way</Text>
+        <Card>
+          <Text style={typography.heading}>{driver.data.first_name} is on the way</Text>
           {driver.data.lat !== null && driver.data.lng !== null ? (
             <MapView
               style={styles.map}
@@ -143,32 +143,33 @@ export default function OrderScreen() {
               />
             </MapView>
           ) : (
-            <Text style={styles.muted}>{"Waiting for the driver's location…"}</Text>
+            <Text style={typography.muted}>{"Waiting for the driver's location…"}</Text>
           )}
-        </View>
+        </Card>
       ) : null}
 
-      <Text style={styles.heading}>Receipt</Text>
+      <Text style={[typography.heading, styles.section]}>Receipt</Text>
       {r.groups.map((g, gi) => {
         const part = o.order_parts[gi];
         return (
-          <View key={part.id} style={styles.card}>
+          <Card key={part.id}>
             <View style={styles.row}>
-              <Text style={styles.title}>{g.shop}</Text>
-              <Text style={styles.muted}>{g.label}</Text>
+              <Text style={typography.label}>{g.shop}</Text>
+              <Pill label={g.label} tone={GROUP_TONE[g.label]} />
             </View>
             {part.order_items.map((item, ii) => {
               const line = g.items[ii];
               const claimed = o.claims.find((c) => c.item_id === item.id);
               return (
                 <View key={item.id} style={styles.row}>
-                  <Text style={[styles.flex, line.refunded && styles.refunded]}>
+                  <Text style={[styles.flex, line.refunded && typography.struck]}>
                     {line.quantity} × {line.name}
                     {claimed ? ` · claim ${claimed.status.replaceAll('_', ' ')}` : ''}
                   </Text>
                   {canClaim(item, part.status, o.delivered_at, claimedIds) ? (
                     <Pressable
                       accessibilityRole="button"
+                      hitSlop={8}
                       onPress={() =>
                         Alert.alert(`Problem with ${item.name}?`, undefined, [
                           { text: 'Cancel', style: 'cancel' },
@@ -183,73 +184,72 @@ export default function OrderScreen() {
                         ])
                       }
                     >
-                      <Text style={styles.link}>Report</Text>
+                      <Text style={typography.link}>Report</Text>
                     </Pressable>
                   ) : null}
-                  <Text style={line.refunded ? styles.refunded : undefined}>
+                  <Text style={line.refunded ? typography.struck : typography.label}>
                     {formatCents(line.cents)}
                   </Text>
                 </View>
               );
             })}
-          </View>
+          </Card>
         );
       })}
-      {claim.error ? <Text style={styles.error}>{claim.error.message}</Text> : null}
+      {claim.error ? <Banner tone="error">{claim.error.message}</Banner> : null}
 
-      <View style={styles.card}>
-        <Row label="Delivery fee" value={formatCents(r.deliveryFeeCents)} />
-        <Row label="Charged" value={formatCents(r.chargedCents)} />
-        <Row label="Refunded" value={`−${formatCents(r.refundedCents)}`} />
+      <Card>
+        <AmountRow label="Delivery fee" value={formatCents(r.deliveryFeeCents)} />
+        <AmountRow label="Charged" value={formatCents(r.chargedCents)} />
+        <AmountRow label="Refunded" value={`−${formatCents(r.refundedCents)}`} />
         {r.pendingRefundCents > 0 ? (
-          <Text style={styles.muted}>
+          <Text style={typography.caption}>
             {formatCents(r.pendingRefundCents)} of that is on its way to your card.
           </Text>
         ) : null}
-        <Row label="You paid" value={formatCents(r.netCents)} bold />
-      </View>
+        <Divider />
+        <AmountRow label="You paid" value={formatCents(r.netCents)} bold />
+      </Card>
     </ScrollView>
   );
 }
 
-function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
-  return (
-    <View style={styles.row}>
-      <Text style={bold ? styles.title : undefined}>{label}</Text>
-      <Text style={bold ? styles.title : undefined}>{value}</Text>
-    </View>
-  );
-}
+const GROUP_TONE: Record<string, Tone> = {
+  Fulfilled: 'success',
+  'Partly refunded': 'warning',
+  'Cancelled / Refunded': 'error',
+  'In progress': 'info',
+};
+
+const DOT = 22;
 
 const styles = StyleSheet.create({
-  container: { padding: 16, gap: 12 },
-  status: { fontSize: 22, fontWeight: '700' },
-  steps: { gap: 4 },
-  step: { fontSize: 16 },
-  done: { opacity: 0.6 },
-  current: { fontWeight: '700' },
-  todo: { opacity: 0.35 },
-  warning: { color: '#b00020', marginTop: 4 },
-  banner: { backgroundColor: '#fff4e5', borderRadius: 8, padding: 12 },
-  card: { borderWidth: 1, borderColor: '#ddd', borderRadius: 12, padding: 12, gap: 6 },
-  map: { height: 200, borderRadius: 8 },
-  heading: { fontSize: 18, fontWeight: '600', marginTop: 8 },
-  title: { fontWeight: '600' },
-  muted: { opacity: 0.7 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  flex: { flex: 1 },
-  refunded: { opacity: 0.5, textDecorationLine: 'line-through' },
-  link: { color: '#208AEF' },
-  button: { backgroundColor: '#208AEF', padding: 14, borderRadius: 8, alignItems: 'center' },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  error: { color: '#b00020' },
-  failed: { backgroundColor: '#fdecea', borderRadius: 8, padding: 12, gap: 4 },
-  secondaryButton: {
-    borderWidth: 1,
-    borderColor: '#b00020',
-    padding: 12,
-    borderRadius: 8,
+  container: { padding: screen.padding, gap: screen.gap },
+  steps: { gap: spacing[3] },
+  step: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
+  dot: {
+    width: DOT,
+    height: DOT,
+    borderRadius: radius.full,
     alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
   },
-  secondaryButtonText: { color: '#b00020', fontWeight: '600' },
+  doneDot: { backgroundColor: colors.success.main, borderColor: colors.success.main },
+  currentDot: { backgroundColor: colors.primary.surface, borderColor: colors.primary.main },
+  todoDot: { backgroundColor: colors.background.card, borderColor: colors.border.strong },
+  check: { color: colors.text.inverse, fontSize: fontSize.xs, fontWeight: '700' },
+  stepLabel: { fontSize: fontSize.md },
+  done: { color: colors.text.secondary },
+  current: { color: colors.primary.dark, fontWeight: '700' },
+  todo: { color: colors.text.muted },
+  map: { height: 200, borderRadius: radius.md },
+  section: { marginTop: spacing[2] },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing[2],
+  },
+  flex: { flex: 1 },
 });

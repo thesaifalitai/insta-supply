@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, Stack } from 'expo-router';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 
 import { QueryState } from '@/components/query-state';
+import { EmptyState, PressableCard, StatusChip, Text, typography } from '@/components/ui';
 import { formatCents } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
+import { screen } from '@/theme';
 
 const RowSchema = z.object({
   id: z.uuid(),
@@ -37,16 +39,16 @@ export default function MyOrders() {
           data={orders.data}
           keyExtractor={(o) => o.id}
           contentContainerStyle={styles.list}
-          ListEmptyComponent={<Text style={styles.empty}>No orders yet.</Text>}
+          ListEmptyComponent={<EmptyState>No orders yet.</EmptyState>}
           renderItem={({ item }) => (
             <Link href={{ pathname: '/customer/order/[id]', params: { id: item.id } }} asChild>
-              <Pressable accessibilityRole="button" style={styles.card}>
+              <PressableCard>
                 <View style={styles.row}>
-                  <Text style={styles.title}>{new Date(item.created_at).toLocaleString()}</Text>
-                  <Text>{formatCents(item.total_cents)}</Text>
+                  <Text style={typography.label}>{new Date(item.created_at).toLocaleString()}</Text>
+                  <Text style={typography.label}>{formatCents(item.total_cents)}</Text>
                 </View>
-                <Text style={styles.status}>{item.status.replaceAll('_', ' ')}</Text>
-              </Pressable>
+                <StatusChip status={item.status} />
+              </PressableCard>
             </Link>
           )}
         />
@@ -59,10 +61,6 @@ export default function MyOrders() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  list: { padding: 16, gap: 12 },
-  empty: { textAlign: 'center', opacity: 0.6, marginTop: 24 },
-  card: { borderWidth: 1, borderColor: '#ddd', borderRadius: 12, padding: 12, gap: 4 },
+  list: { padding: screen.padding, gap: screen.gap },
   row: { flexDirection: 'row', justifyContent: 'space-between' },
-  title: { fontWeight: '600' },
-  status: { opacity: 0.7, textTransform: 'capitalize' },
 });

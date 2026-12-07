@@ -1,9 +1,18 @@
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  Inter_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/inter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { stackOptions } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { usePushRegistration } from '@/lib/push';
 
@@ -19,16 +28,25 @@ const queryClient = new QueryClient();
 function RootNavigator() {
   const { loading, session, profile } = useAuth();
   usePushRegistration(Boolean(session));
+  // If the font fails to load the app still opens, in the system font.
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    Inter_800ExtraBold,
+  });
+  const ready = !loading && (fontsLoaded || fontError !== null);
 
   useEffect(() => {
-    if (!loading) SplashScreen.hideAsync();
-  }, [loading]);
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
 
-  if (loading) return null;
+  if (!ready) return null;
 
   const role = profile?.role;
   return (
-    <Stack screenOptions={{ headerTitleAlign: 'center' }}>
+    <Stack screenOptions={stackOptions}>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
         <Stack.Screen name="sign-up" options={{ title: 'Create account' }} />
@@ -54,7 +72,7 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <StatusBar style="auto" />
+        <StatusBar style="dark" />
         <RootNavigator />
       </AuthProvider>
     </QueryClientProvider>

@@ -1,9 +1,11 @@
 import { Stack } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { QueryState } from '@/components/query-state';
+import { AmountRow, Button, Card, Divider, StatusChip, Text, typography } from '@/components/ui';
 import { useRespondClaim, useShopMoney } from '@/features/shop/api';
 import { formatCents } from '@/lib/money';
+import { colors, fontSize, screen, spacing } from '@/theme';
 
 const KIND_LABEL: Record<string, string> = {
   handover_credit: 'Handed to driver',
@@ -28,65 +30,71 @@ export default function ShopMoney() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Stack.Screen options={{ title: 'Money and claims' }} />
-      <Text style={styles.balance}>Owed to you: {formatCents(balance)}</Text>
+      <Card style={styles.balanceCard}>
+        <Text style={styles.balanceLabel}>Owed to you</Text>
+        <Text style={styles.balance}>{formatCents(balance)}</Text>
+      </Card>
 
-      <Text style={styles.heading}>Claims</Text>
-      {money.data.claims.length === 0 ? <Text style={styles.muted}>No claims.</Text> : null}
+      <Text style={[typography.heading, styles.section]}>Claims</Text>
+      {money.data.claims.length === 0 ? <Text style={typography.muted}>No claims.</Text> : null}
       {money.data.claims.map((c) => (
-        <View key={c.id} style={styles.card}>
-          <Text style={styles.title}>
-            {c.order_items.quantity} × {c.order_items.name}: {c.kind}
-          </Text>
-          {c.note ? <Text style={styles.muted}>“{c.note}”</Text> : null}
-          <Text style={styles.muted}>{c.status.replaceAll('_', ' ')}</Text>
+        <Card key={c.id}>
+          <View style={styles.row}>
+            <Text style={[typography.label, styles.flex]}>
+              {c.order_items.quantity} × {c.order_items.name}: {c.kind}
+            </Text>
+            <StatusChip status={c.status} />
+          </View>
+          {c.note ? <Text style={typography.muted}>“{c.note}”</Text> : null}
           {c.status === 'open' ? (
             <>
-              <Text style={styles.muted}>No answer within 24 hours counts as accepted.</Text>
+              <Text style={typography.caption}>No answer within 24 hours counts as accepted.</Text>
               <View style={styles.actions}>
-                <Pressable
-                  accessibilityRole="button"
+                <Button
+                  label="Dispute"
+                  variant="secondary"
                   disabled={respond.isPending}
                   onPress={() => answer(c.id, false)}
-                  style={[styles.button, styles.dispute]}
-                >
-                  <Text>Dispute</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
+                  style={styles.flex}
+                />
+                <Button
+                  label="Accept and refund"
                   disabled={respond.isPending}
                   onPress={() => answer(c.id, true)}
-                  style={[styles.button, styles.accept]}
-                >
-                  <Text style={styles.acceptText}>Accept and refund</Text>
-                </Pressable>
+                  style={styles.flex}
+                />
               </View>
             </>
           ) : null}
-        </View>
+        </Card>
       ))}
 
-      <Text style={styles.heading}>Ledger</Text>
-      {money.data.ledger.map((e) => (
-        <View key={e.id} style={styles.row}>
-          <Text>{KIND_LABEL[e.kind] ?? e.kind}</Text>
-          <Text>{formatCents(e.amount_cents)}</Text>
-        </View>
-      ))}
+      <Text style={[typography.heading, styles.section]}>Ledger</Text>
+      <Card>
+        {money.data.ledger.length === 0 ? <Text style={typography.muted}>Nothing yet.</Text> : null}
+        {money.data.ledger.map((e, i) => (
+          <View key={e.id}>
+            {i > 0 ? <Divider /> : null}
+            <AmountRow label={KIND_LABEL[e.kind] ?? e.kind} value={formatCents(e.amount_cents)} />
+          </View>
+        ))}
+      </Card>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, gap: 10 },
-  balance: { fontSize: 22, fontWeight: '700' },
-  heading: { fontSize: 18, fontWeight: '600', marginTop: 12 },
-  muted: { opacity: 0.7 },
-  card: { borderWidth: 1, borderColor: '#ddd', borderRadius: 12, padding: 12, gap: 6 },
-  title: { fontWeight: '600' },
-  actions: { flexDirection: 'row', gap: 8 },
-  button: { flex: 1, padding: 10, borderRadius: 8, alignItems: 'center' },
-  dispute: { borderWidth: 1, borderColor: '#999' },
-  accept: { backgroundColor: '#208AEF' },
-  acceptText: { color: '#fff', fontWeight: '600' },
-  row: { flexDirection: 'row', justifyContent: 'space-between' },
+  container: { padding: screen.padding, gap: screen.gap },
+  balanceCard: { backgroundColor: colors.primary.main, borderColor: colors.primary.main },
+  balanceLabel: { color: colors.text.inverse, fontSize: fontSize.sm },
+  balance: { color: colors.text.inverse, fontSize: fontSize['3xl'], fontWeight: '700' },
+  section: { marginTop: spacing[2] },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing[2],
+  },
+  flex: { flex: 1 },
+  actions: { flexDirection: 'row', gap: spacing[2] },
 });

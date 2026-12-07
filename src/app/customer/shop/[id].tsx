@@ -1,11 +1,13 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
 import { QuantityStepper } from '@/components/quantity-stepper';
 import { QueryState } from '@/components/query-state';
+import { Card, EmptyState, Text, typography } from '@/components/ui';
 import { useCart } from '@/features/cart/cart-context';
 import { useShopProducts, useShops } from '@/features/catalog/api';
 import { formatCents } from '@/lib/money';
+import { colors, screen, spacing } from '@/theme';
 
 export default function ShopProducts() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -21,15 +23,15 @@ export default function ShopProducts() {
           data={products.data}
           keyExtractor={(p) => p.id}
           contentContainerStyle={styles.list}
-          ListEmptyComponent={<Text style={styles.empty}>No products right now.</Text>}
+          ListEmptyComponent={<EmptyState>No products right now.</EmptyState>}
           renderItem={({ item }) => {
             const quantity = cart.lines.find((l) => l.productId === item.id)?.quantity ?? 0;
             return (
-              <View style={styles.row}>
+              <Card style={styles.row}>
                 <View style={styles.info}>
-                  <Text style={styles.name}>{item.name}</Text>
-                  <Text style={styles.meta}>
-                    {formatCents(item.price_cents)} ·{' '}
+                  <Text style={typography.label}>{item.name}</Text>
+                  <Text style={styles.price}>{formatCents(item.price_cents)}</Text>
+                  <Text style={item.stock > 0 ? typography.caption : styles.out}>
                     {item.stock > 0 ? `${item.stock} in stock` : 'Out of stock'}
                   </Text>
                 </View>
@@ -52,7 +54,7 @@ export default function ShopProducts() {
                     })
                   }
                 />
-              </View>
+              </Card>
             );
           }}
         />
@@ -69,16 +71,9 @@ export default function ShopProducts() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  list: { padding: 16, gap: 8 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    borderBottomWidth: 1,
-    borderColor: '#eee',
-  },
-  info: { flex: 1 },
-  name: { fontSize: 16, fontWeight: '500' },
-  meta: { fontSize: 13, opacity: 0.6, marginTop: 2 },
-  empty: { textAlign: 'center', opacity: 0.6, marginTop: 24 },
+  list: { padding: screen.padding, gap: spacing[2] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
+  info: { flex: 1, gap: 2 },
+  price: { color: colors.primary.dark, fontWeight: '600' },
+  out: { ...typography.caption, color: colors.error.dark },
 });

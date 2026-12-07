@@ -1,9 +1,11 @@
 import { Link, Stack } from 'expo-router';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
 import { QueryState } from '@/components/query-state';
+import { HeaderLink, PressableCard, Text, typography } from '@/components/ui';
 import { useShops } from '@/features/catalog/api';
 import { signOut } from '@/lib/auth';
+import { screen, spacing } from '@/theme';
 
 export default function CustomerHome() {
   const shops = useShops();
@@ -12,16 +14,7 @@ export default function CustomerHome() {
       <Stack.Screen
         options={{
           title: 'Shops',
-          headerTitle: () => (
-            <Link href="/customer/orders" style={styles.link}>
-              Shops · My orders
-            </Link>
-          ),
-          headerLeft: () => (
-            <Pressable accessibilityRole="button" onPress={signOut}>
-              <Text style={styles.link}>Sign out</Text>
-            </Pressable>
-          ),
+          headerLeft: () => <HeaderLink label="Sign out" onPress={signOut} />,
         }}
       />
       {shops.data ? (
@@ -29,12 +22,20 @@ export default function CustomerHome() {
           data={shops.data}
           keyExtractor={(s) => s.id}
           contentContainerStyle={styles.list}
+          ListHeaderComponent={
+            <Link href="/customer/orders" asChild>
+              <PressableCard style={styles.orders}>
+                <Text style={typography.label}>My orders</Text>
+                <Text style={[typography.heading, typography.link]}>›</Text>
+              </PressableCard>
+            </Link>
+          }
           renderItem={({ item }) => (
             <Link href={{ pathname: '/customer/shop/[id]', params: { id: item.id } }} asChild>
-              <Pressable accessibilityRole="button" style={styles.card}>
-                <Text style={styles.name}>{item.name}</Text>
-                <Text style={styles.area}>{item.area}</Text>
-              </Pressable>
+              <PressableCard>
+                <Text style={typography.heading}>{item.name}</Text>
+                <Text style={typography.muted}>{item.area}</Text>
+              </PressableCard>
             </Link>
           )}
         />
@@ -47,9 +48,11 @@ export default function CustomerHome() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  list: { padding: 16, gap: 12 },
-  card: { padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#ddd' },
-  name: { fontSize: 18, fontWeight: '600' },
-  area: { fontSize: 14, opacity: 0.6, marginTop: 4 },
-  link: { color: '#208AEF', fontSize: 16 },
+  list: { padding: screen.padding, gap: screen.gap },
+  orders: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing[1],
+  },
 });

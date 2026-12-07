@@ -1,18 +1,19 @@
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import {
-  Alert,
-  FlatList,
-  Linking,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Alert, FlatList, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { QueryState } from '@/components/query-state';
+import {
+  Banner,
+  Button as UIButton,
+  Card,
+  EmptyState,
+  Field,
+  HeaderLink,
+  StatusChip,
+  Text,
+  typography,
+} from '@/components/ui';
 import {
   type ActiveOrder,
   useActiveOrder,
@@ -22,6 +23,7 @@ import {
 import { attemptsLeft, formatWait, waitLeft } from '@/features/driver/rules';
 import { useShareLocation } from '@/features/driver/use-share-location';
 import { signOut } from '@/lib/auth';
+import { colors, fontSize, radius, screen, spacing } from '@/theme';
 
 type Action = ReturnType<typeof useDriverAction>;
 
@@ -36,11 +38,7 @@ export default function DriverHome() {
       <Stack.Screen
         options={{
           title: active.data ? 'Current order' : 'Jobs',
-          headerRight: () => (
-            <Pressable accessibilityRole="button" onPress={signOut}>
-              <Text style={styles.link}>Sign out</Text>
-            </Pressable>
-          ),
+          headerRight: () => <HeaderLink label="Sign out" onPress={signOut} />,
         }}
       />
       {!active.isSuccess ? (
@@ -52,14 +50,14 @@ export default function DriverHome() {
           data={board.data}
           keyExtractor={(j) => j.order_id}
           contentContainerStyle={styles.list}
-          ListEmptyComponent={<Text style={styles.empty}>No jobs right now.</Text>}
+          ListEmptyComponent={<EmptyState>No jobs right now.</EmptyState>}
           renderItem={({ item }) => (
-            <View style={styles.card}>
-              <Text style={styles.title}>
+            <Card>
+              <Text style={typography.heading}>
                 {item.stops} stop{item.stops > 1 ? 's' : ''} → {item.dropoff_area}
               </Text>
               {item.shop_names.map((name, i) => (
-                <Text key={name}>
+                <Text key={name} style={typography.muted}>
                   {name} · {item.shop_areas[i]}
                 </Text>
               ))}
@@ -73,7 +71,7 @@ export default function DriverHome() {
                   )
                 }
               />
-            </View>
+            </Card>
           )}
         />
       ) : (
@@ -117,31 +115,33 @@ function ActiveOrderView({ order, action }: { order: ActiveOrder; action: Action
 
   return (
     <ScrollView contentContainerStyle={styles.list}>
-      <Text style={styles.status}>{order.status.replaceAll('_', ' ')}</Text>
+      <StatusChip status={order.status} />
       {location.denied ? (
-        <Text style={styles.warning}>
+        <Banner tone="warning">
           {"Location is off. The customer can't see you coming; turn it on in Settings."}
-        </Text>
+        </Banner>
       ) : null}
 
       {order.order_parts.map((part) => (
         <PartStop key={part.id} part={part} now={now} run={run} busy={action.isPending} />
       ))}
 
-      <View style={styles.card}>
-        <Text style={styles.title}>Deliver to</Text>
-        <Text>{order.delivery_address}</Text>
-        <Pressable onPress={() => Linking.openURL(`tel:${order.delivery_phone}`)}>
-          <Text style={styles.link}>Call {order.delivery_phone}</Text>
+      <Card>
+        <Text style={typography.heading}>Deliver to</Text>
+        <Text style={typography.body}>{order.delivery_address}</Text>
+        <Pressable
+          accessibilityRole="link"
+          hitSlop={8}
+          onPress={() => Linking.openURL(`tel:${order.delivery_phone}`)}
+        >
+          <Text style={typography.link}>Call {order.delivery_phone}</Text>
         </Pressable>
         {order.status === 'out_for_delivery' ? (
           <DoorActions order={order} now={now} run={run} busy={action.isPending} />
         ) : null}
-      </View>
+      </Card>
 
-      <Pressable accessibilityRole="button" onPress={confirmDrop} style={styles.dropButton}>
-        <Text style={styles.dropText}>{"I can't finish this order"}</Text>
-      </Pressable>
+      <UIButton label="I can't finish this order" variant="ghost" onPress={confirmDrop} />
     </ScrollView>
   );
 }
@@ -164,16 +164,18 @@ function PartStop({
   const open = part.status === 'accepted';
 
   return (
-    <View style={styles.card}>
+    <Card>
       <View style={styles.row}>
-        <Text style={styles.title}>{part.shops.name}</Text>
-        <Text style={styles.muted}>{part.status.replaceAll('_', ' ')}</Text>
+        <Text style={typography.heading}>{part.shops.name}</Text>
+        <StatusChip status={part.status} />
       </View>
-      {part.shops.shop_locations ? <Text>{part.shops.shop_locations.address}</Text> : null}
+      {part.shops.shop_locations ? (
+        <Text style={typography.muted}>{part.shops.shop_locations.address}</Text>
+      ) : null}
       {part.order_items
         .filter((i) => !i.refunded)
         .map((i) => (
-          <Text key={i.id} style={styles.muted}>
+          <Text key={i.id} style={typography.body}>
             {i.quantity} × {i.name}
           </Text>
         ))}
@@ -186,14 +188,14 @@ function PartStop({
       ) : null}
       {open && left !== null ? (
         <>
-          <TextInput
+          <Field
             accessibilityLabel="Pickup code"
             inputMode="numeric"
             maxLength={4}
             placeholder="4-digit code from the shop"
             value={code}
             onChangeText={setCode}
-            style={styles.input}
+            style={styles.codeInput}
           />
           <Button
             label="Confirm pickup"
@@ -221,7 +223,7 @@ function PartStop({
           />
         </>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
@@ -263,12 +265,20 @@ function DoorActions({
   }
   return (
     <>
-      <Text style={styles.muted}>Tap an item to flag it wrong, then damaged, then clear.</Text>
+      <Text style={typography.caption}>
+        Tap an item to flag it wrong, then damaged, then clear.
+      </Text>
       {items.map((i) => (
-        <Pressable key={i.id} accessibilityRole="button" onPress={() => cycle(i.id)}>
-          <Text>
-            {i.quantity} × {i.name} {flags[i.id] ? `(${flags[i.id]})` : ''}
+        <Pressable
+          key={i.id}
+          accessibilityRole="button"
+          onPress={() => cycle(i.id)}
+          style={[styles.doorItem, flags[i.id] && styles.doorItemFlagged]}
+        >
+          <Text style={typography.body}>
+            {i.quantity} × {i.name}
           </Text>
+          {flags[i.id] ? <Text style={styles.flag}>{flags[i.id]}</Text> : null}
         </Pressable>
       ))}
       <Button
@@ -303,41 +313,32 @@ function Button({
   secondary?: boolean;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
+    <UIButton
+      label={label}
+      variant={secondary ? 'secondary' : 'primary'}
       disabled={disabled}
       onPress={onPress}
-      style={[secondary ? styles.secondary : styles.primary, disabled && styles.disabled]}
-    >
-      <Text style={secondary ? styles.secondaryText : styles.primaryText}>{label}</Text>
-    </Pressable>
+    />
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  list: { padding: 16, gap: 12 },
-  empty: { textAlign: 'center', opacity: 0.6, marginTop: 24 },
-  link: { color: '#208AEF', fontSize: 16 },
-  status: { fontSize: 22, fontWeight: '700', textTransform: 'capitalize' },
-  card: { borderWidth: 1, borderColor: '#ddd', borderRadius: 12, padding: 12, gap: 8 },
-  row: { flexDirection: 'row', justifyContent: 'space-between' },
-  title: { fontSize: 16, fontWeight: '600' },
-  muted: { opacity: 0.7, textTransform: 'none' },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, fontSize: 18 },
-  primary: { backgroundColor: '#208AEF', padding: 12, borderRadius: 8, alignItems: 'center' },
-  primaryText: { color: '#fff', fontWeight: '600' },
-  secondary: {
-    borderWidth: 1,
-    borderColor: '#999',
-    padding: 12,
-    borderRadius: 8,
+  list: { padding: screen.padding, gap: screen.gap },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing[2],
   },
-  secondaryText: { fontWeight: '600' },
-  disabled: { opacity: 0.4 },
-  dropButton: { padding: 12, alignItems: 'center' },
-  dropText: { color: '#b00020' },
-  warning: { color: '#b00020' },
+  codeInput: { fontSize: fontSize.xl, letterSpacing: 6, textAlign: 'center' },
+  doorItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    padding: spacing[3],
+    borderRadius: radius.md,
+    backgroundColor: colors.background.muted,
+  },
+  doorItemFlagged: { backgroundColor: colors.error.surface },
+  flag: { color: colors.error.dark, fontWeight: '600', textTransform: 'capitalize' },
 });

@@ -1,18 +1,11 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
+import { Banner, Button, Card, Field, Text, typography } from '@/components/ui';
 import { validateSignUp } from '@/features/auth/sign-up-schema';
 import { supabase } from '@/lib/supabase';
+import { colors, fonts, fontSize, spacing } from '@/theme';
 
 /** Customer sign-up. Shops and drivers are created by the platform operator. */
 export default function SignUp() {
@@ -45,10 +38,12 @@ export default function SignUp() {
   if (checkEmail) {
     return (
       <View style={styles.container}>
-        <Text style={styles.title}>Check your email</Text>
-        <Text style={styles.body}>
-          We sent a confirmation link to {email.trim()}. Open it, then sign in.
-        </Text>
+        <Card style={styles.form}>
+          <Text style={[typography.title, styles.center]}>Check your email</Text>
+          <Text style={[typography.body, typography.muted, styles.center]}>
+            We sent a confirmation link to {email.trim()}. Open it, then sign in.
+          </Text>
+        </Card>
         <Link href="/sign-in" style={styles.link}>
           Back to sign in
         </Link>
@@ -61,17 +56,15 @@ export default function SignUp() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={styles.container}
     >
-      <View style={styles.form}>
-        <Text style={styles.title}>Create account</Text>
-        <TextInput
+      <Card style={styles.form}>
+        <Field
           accessibilityLabel="Name"
           autoComplete="name"
           placeholder="Name"
           value={fullName}
           onChangeText={setFullName}
-          style={styles.input}
         />
-        <TextInput
+        <Field
           accessibilityLabel="Email"
           autoCapitalize="none"
           autoComplete="email"
@@ -79,9 +72,8 @@ export default function SignUp() {
           placeholder="Email"
           value={email}
           onChangeText={setEmail}
-          style={styles.input}
         />
-        <TextInput
+        <Field
           accessibilityLabel="Password"
           autoComplete="new-password"
           placeholder="Password (6+ characters)"
@@ -89,42 +81,25 @@ export default function SignUp() {
           value={password}
           onChangeText={setPassword}
           onSubmitEditing={onSubmit}
-          style={styles.input}
         />
-        {error ? (
-          <Text accessibilityRole="alert" style={styles.error}>
-            {error}
-          </Text>
-        ) : null}
-        <Pressable
-          accessibilityRole="button"
-          disabled={busy}
-          onPress={onSubmit}
-          style={[styles.button, busy && styles.buttonBusy]}
-        >
-          {busy ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.buttonText}>Sign up</Text>
-          )}
-        </Pressable>
-        <Link href="/sign-in" style={styles.link}>
-          Already have an account? Sign in
-        </Link>
-      </View>
+        {error ? <Banner tone="error">{error}</Banner> : null}
+        <Button label="Sign up" busy={busy} onPress={onSubmit} />
+      </Card>
+      <Link href="/sign-in" style={styles.link}>
+        Already have an account? Sign in
+      </Link>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
-  form: { gap: 12 },
-  title: { fontSize: 28, fontWeight: '700', textAlign: 'center', marginBottom: 12 },
-  body: { fontSize: 16, textAlign: 'center' },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, fontSize: 16 },
-  error: { color: '#b00020' },
-  button: { backgroundColor: '#208AEF', padding: 14, borderRadius: 8, alignItems: 'center' },
-  buttonBusy: { opacity: 0.6 },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  link: { color: '#208AEF', fontSize: 16, textAlign: 'center', marginTop: 8 },
+  container: { flex: 1, justifyContent: 'center', padding: spacing[6], gap: spacing[4] },
+  center: { textAlign: 'center' },
+  form: { gap: spacing[3], padding: spacing[5] },
+  link: {
+    color: colors.primary.main,
+    fontFamily: fonts.semibold,
+    fontSize: fontSize.md,
+    textAlign: 'center',
+  },
 });
