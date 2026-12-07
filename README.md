@@ -30,8 +30,8 @@ One real order, start to finish, against the live backend
 and pays with Stripe's test card; the webhook marks the order paid; the grocer accepts with one
 item unavailable and the pharmacy rejects; driver 1 claims the job, enters the grocer's pickup
 code and delivers; the customer's receipt shows both refunds, which Stripe confirmed. The
-grocer's ledger gains $3.99, the one item it handed over (the $0.79 line is an earlier test
-order, where the bananas were the item delivered).
+grocer's ledger gains $0.79, the one item it handed over (the other lines are earlier test
+orders, one credit each).
 
 | Customer | Shop | Driver |
 | --- | --- | --- |
