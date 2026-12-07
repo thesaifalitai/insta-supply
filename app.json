@@ -55,7 +55,9 @@
         "expo-build-properties",
         {
           "android": {
-            "extraProguardRules": "# Stripe's optional card push-provisioning add-on is not shipped; its classes are\n# referenced but absent, so tell R8 not to fail on them.\n-dontwarn com.stripe.android.pushProvisioning.**\n"
+            "extraProguardRules": "# Stripe's optional card push-provisioning add-on is not shipped; its classes are\n# referenced but absent, so tell R8 not to fail on them.\n-dontwarn com.stripe.android.pushProvisioning.**\n",
+            "enableMinifyInReleaseBuilds": false,
+            "enableShrinkResourcesInReleaseBuilds": false
           }
         }
       ]
