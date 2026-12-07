@@ -11,6 +11,7 @@ import {
   StatusChip,
   Text,
   typography,
+  BrandTitle,
 } from '@/components/ui';
 import { type ShopPart, useRespond, useShopParts } from '@/features/shop/api';
 import { acceptLabel, sortParts, toggleId } from '@/features/shop/parts';
@@ -26,6 +27,7 @@ export default function ShopHome() {
       <Stack.Screen
         options={{
           title: 'Orders',
+          headerTitle: () => <BrandTitle title="Orders" />,
           headerLeft: () => <HeaderLink label="Sign out" onPress={signOut} />,
           headerRight: () => (
             <Link href="/shop/money" asChild>

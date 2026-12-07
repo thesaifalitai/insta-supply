@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" alt="InstaSupply" width="320"></p>
+
 # InstaSupply
 
 A local marketplace app: many independent shops, one cart, one payment, one driver.

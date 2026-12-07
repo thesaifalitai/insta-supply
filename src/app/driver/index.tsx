@@ -25,6 +25,7 @@ import {
   StatusChip,
   Text,
   typography,
+  BrandTitle,
 } from '@/components/ui';
 import {
   type ActiveOrder,
@@ -50,6 +51,7 @@ export default function DriverHome() {
       <Stack.Screen
         options={{
           title: active.data ? 'Current order' : 'Jobs',
+          headerTitle: () => <BrandTitle title={active.data ? 'Current order' : 'Jobs'} />,
           headerLeft: () => <HeaderLink label="Sign out" onPress={signOut} />,
         }}
       />

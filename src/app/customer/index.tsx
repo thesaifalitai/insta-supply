@@ -2,7 +2,7 @@ import { Link, Stack } from 'expo-router';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { QueryState } from '@/components/query-state';
-import { HeaderLink, PressableCard, Text, typography } from '@/components/ui';
+import { HeaderLink, PressableCard, Text, typography, BrandTitle } from '@/components/ui';
 import { useShops } from '@/features/catalog/api';
 import { signOut } from '@/lib/auth';
 import { screen, spacing } from '@/theme';
@@ -14,6 +14,7 @@ export default function CustomerHome() {
       <Stack.Screen
         options={{
           title: 'Shops',
+          headerTitle: () => <BrandTitle title="Shops" />,
           headerLeft: () => <HeaderLink label="Sign out" onPress={signOut} />,
         }}
       />

@@ -61,6 +61,8 @@ export const shadows = {
 
 export const sizes = {
   control: 48,
+  logo: 64,
+  headerLogo: 24,
   stepper: 40,
   stepDot: 24,
   checkbox: 20,

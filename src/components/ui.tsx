@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   type PressableProps,
   Text as RNText,
@@ -52,6 +53,48 @@ export const typography = StyleSheet.create({
   link: { color: colors.primary.main, fontWeight: '600' },
   struck: { color: colors.text.muted, textDecorationLine: 'line-through' },
 });
+
+// ─── Brand ───────────────────────────────────────────────────────────────────
+
+const LOGO = require('../../assets/images/logo-mark.png');
+
+/** The app's mark: a shopping bag with a lightning bolt, on a blue tile. */
+export function Logo({ size = 40 }: { size?: number }) {
+  return (
+    <Image
+      source={LOGO}
+      accessibilityIgnoresInvertColors
+      style={{ width: size, height: size, borderRadius: size * 0.22 }}
+    />
+  );
+}
+
+/** The mark and the name together, for the sign-in screens. */
+export function Lockup() {
+  return (
+    <View
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel="InstaSupply"
+      style={styles.lockup}
+    >
+      <Logo size={sizes.logo} />
+      <Text style={styles.wordmark}>
+        Insta<Text style={[styles.wordmark, styles.wordmarkAccent]}>Supply</Text>
+      </Text>
+    </View>
+  );
+}
+
+/** A screen title with the mark beside it, for each role's home screen. */
+export function BrandTitle({ title }: { title: string }) {
+  return (
+    <View style={styles.brandTitle}>
+      <Logo size={sizes.headerLogo} />
+      <Text style={styles.brandTitleText}>{title}</Text>
+    </View>
+  );
+}
 
 // ─── Buttons ─────────────────────────────────────────────────────────────────
 
@@ -295,6 +338,11 @@ const buttonTextStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  lockup: { alignItems: 'center', gap: spacing[3] },
+  wordmark: { fontSize: fontSize['3xl'], fontWeight: '800', color: colors.text.primary },
+  wordmarkAccent: { color: colors.primary.main },
+  brandTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
+  brandTitleText: { fontSize: fontSize.lg, fontWeight: '600', color: colors.text.primary },
   text: { fontSize: fontSize.sm, color: colors.text.primary },
   button: {
     minHeight: sizes.control,

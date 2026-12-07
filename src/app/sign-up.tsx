@@ -2,10 +2,10 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Banner, Button, Card, Field, Text, typography } from '@/components/ui';
+import { Banner, Button, Card, Field, Lockup, Text, typography } from '@/components/ui';
 import { validateSignUp } from '@/features/auth/sign-up-schema';
 import { supabase } from '@/lib/supabase';
-import { colors, fontSize, sizes, spacing } from '@/theme';
+import { fontSize, sizes, spacing } from '@/theme';
 
 /** Customer sign-up. Shops and drivers are created by the platform operator. */
 export default function SignUp() {
@@ -59,7 +59,7 @@ export default function SignUp() {
       style={styles.flex}
     >
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.brand}>InstaSupply</Text>
+        <Lockup />
         <Card style={styles.form}>
           <Field
             accessibilityLabel="Name"
@@ -102,12 +102,6 @@ export default function SignUp() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { flexGrow: 1, justifyContent: 'center', padding: spacing[6], gap: spacing[4] },
-  brand: {
-    fontSize: fontSize['3xl'],
-    fontWeight: '800',
-    color: colors.primary.main,
-    textAlign: 'center',
-  },
   center: { textAlign: 'center' },
   form: { gap: spacing[3], padding: spacing[5] },
   linkWrap: { minHeight: sizes.control, justifyContent: 'center', alignItems: 'center' },

@@ -2,10 +2,10 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Banner, Button, Card, Field, Text, typography } from '@/components/ui';
+import { Banner, Button, Card, Field, Lockup, typography } from '@/components/ui';
 import { validateSignIn } from '@/features/auth/sign-in-schema';
 import { supabase } from '@/lib/supabase';
-import { colors, fontSize, sizes, spacing } from '@/theme';
+import { fontSize, sizes, spacing } from '@/theme';
 
 export default function SignIn() {
   const [email, setEmail] = useState('');
@@ -31,7 +31,7 @@ export default function SignIn() {
       style={styles.flex}
     >
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.brand}>InstaSupply</Text>
+        <Lockup />
         <Card style={styles.form}>
           <Field
             accessibilityLabel="Email"
@@ -67,12 +67,6 @@ export default function SignIn() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { flexGrow: 1, justifyContent: 'center', padding: spacing[6], gap: spacing[4] },
-  brand: {
-    fontSize: fontSize['3xl'],
-    fontWeight: '800',
-    color: colors.primary.main,
-    textAlign: 'center',
-  },
   form: { gap: spacing[3], padding: spacing[5] },
   linkWrap: { minHeight: sizes.control, justifyContent: 'center', alignItems: 'center' },
   link: { fontSize: fontSize.md, textAlign: 'center', paddingVertical: spacing[3] },
