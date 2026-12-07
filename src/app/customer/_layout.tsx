@@ -11,7 +11,11 @@ function CartButton() {
   const count = itemCount(cart.lines);
   return (
     <Link href="/customer/cart" asChild>
-      <HeaderLink label={`Cart (${count})`} accessibilityLabel={`Cart, ${count} items`} />
+      <HeaderLink
+        label={`Cart (${count})`}
+        icon="shopping-cart"
+        accessibilityLabel={`Cart, ${count} items`}
+      />
     </Link>
   );
 }

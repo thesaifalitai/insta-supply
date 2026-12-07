@@ -10,9 +10,11 @@ import {
   Button,
   Card,
   Divider,
+  Icon,
+  IconHeading,
   Pill,
-  type Tone,
   Text,
+  type Tone,
   typography,
 } from '@/components/ui';
 import {
@@ -85,7 +87,9 @@ export default function OrderScreen() {
           {orderSteps(o).map((s) => (
             <View key={s.label} style={styles.step}>
               <View style={[styles.dot, styles[`${s.state}Dot`]]}>
-                {s.state === 'done' ? <Text style={styles.check}>✓</Text> : null}
+                {s.state === 'done' ? (
+                  <Icon name="check" size={sizes.iconSmall - 2} color={colors.text.inverse} />
+                ) : null}
               </View>
               <Text style={[styles.stepLabel, styles[s.state]]}>{s.label}</Text>
             </View>
@@ -129,7 +133,7 @@ export default function OrderScreen() {
 
       {inProgress && driver.data ? (
         <Card>
-          <Text style={typography.heading}>{driver.data.first_name} is on the way</Text>
+          <IconHeading icon="truck">{`${driver.data.first_name} is on the way`}</IconHeading>
           {driver.data.lat !== null && driver.data.lng !== null ? (
             <MapView
               style={styles.map}
@@ -240,7 +244,6 @@ const styles = StyleSheet.create({
   doneDot: { backgroundColor: colors.success.main, borderColor: colors.success.main },
   currentDot: { backgroundColor: colors.primary.surface, borderColor: colors.primary.main },
   todoDot: { backgroundColor: colors.background.control, borderColor: colors.border.strong },
-  check: { color: colors.text.inverse, fontSize: fontSize.xs, fontWeight: '700' },
   stepLabel: { fontSize: fontSize.md },
   done: { color: colors.text.secondary },
   current: { color: colors.primary.dark, fontWeight: '700' },

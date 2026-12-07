@@ -4,14 +4,15 @@ import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { QueryState } from '@/components/query-state';
 import {
+  BrandTitle,
   Button,
   Card,
   EmptyState,
   HeaderLink,
+  Icon,
   StatusChip,
   Text,
   typography,
-  BrandTitle,
 } from '@/components/ui';
 import { type ShopPart, useRespond, useShopParts } from '@/features/shop/api';
 import { acceptLabel, sortParts, toggleId } from '@/features/shop/parts';
@@ -28,10 +29,10 @@ export default function ShopHome() {
         options={{
           title: 'Orders',
           headerTitle: () => <BrandTitle title="Orders" />,
-          headerLeft: () => <HeaderLink label="Sign out" onPress={signOut} />,
+          headerLeft: () => <HeaderLink label="Sign out" icon="log-out" onPress={signOut} />,
           headerRight: () => (
             <Link href="/shop/money" asChild>
-              <HeaderLink label="Money" />
+              <HeaderLink label="Money" icon="dollar-sign" />
             </Link>
           ),
         }}
@@ -94,7 +95,9 @@ function PartCard({ part }: { part: ShopPart }) {
           <View style={[styles.item, pending && styles.selectable, off && styles.itemOff]}>
             {pending ? (
               <View style={[styles.checkbox, off && styles.checkboxOff]}>
-                {off ? <Text style={styles.checkboxMark}>✕</Text> : null}
+                {off ? (
+                  <Icon name="x" size={sizes.iconSmall - 2} color={colors.text.inverse} />
+                ) : null}
               </View>
             ) : null}
             <Text style={[styles.itemName, off && typography.struck]}>
@@ -197,7 +200,6 @@ const styles = StyleSheet.create({
     borderColor: colors.error.dark,
     backgroundColor: colors.error.main,
   },
-  checkboxMark: { color: colors.text.inverse, fontSize: fontSize.xs, fontWeight: '700' },
   itemName: { flex: 1, fontSize: fontSize.md },
   actions: { flexDirection: 'row', gap: spacing[2] },
   action: { flex: 1 },

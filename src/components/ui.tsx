@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { Feather } from '@expo/vector-icons';
+import type { ComponentProps, ReactNode } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -16,6 +17,76 @@ import {
 } from 'react-native';
 
 import { colors, fonts, fontSize, radius, sizes, spacing } from '@/theme';
+
+// ─── Icons ───────────────────────────────────────────────────────────────────
+
+export type IconName = ComponentProps<typeof Feather>['name'];
+
+/**
+ * An outline glyph (Feather). Decorative: the words beside it carry the meaning,
+ * so it is hidden from screen readers and from the accessible name.
+ */
+export function Icon({
+  name,
+  size = sizes.icon,
+  color = colors.text.secondary,
+}: {
+  name: IconName;
+  size?: number;
+  color?: string;
+}) {
+  return (
+    <Feather
+      name={name}
+      size={size}
+      color={color}
+      aria-hidden
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    />
+  );
+}
+
+/** A blue outline glyph on a light blue tile, at the start of a list row. */
+export function IconTile({ name }: { name: IconName }) {
+  return (
+    <View style={styles.iconTile}>
+      <Icon name={name} size={sizes.iconGlyph} color={colors.primary.main} />
+    </View>
+  );
+}
+
+/** The inside of a row card: icon tile, title and subtitle, and a chevron. */
+export function IconRow({
+  icon,
+  title,
+  subtitle,
+}: {
+  icon: IconName;
+  title: string;
+  subtitle?: string;
+}) {
+  return (
+    <View style={styles.iconRow}>
+      <IconTile name={icon} />
+      <View style={styles.iconRowText}>
+        <Text style={typography.heading}>{title}</Text>
+        {subtitle ? <Text style={typography.muted}>{subtitle}</Text> : null}
+      </View>
+      <Icon name="chevron-right" color={colors.text.muted} />
+    </View>
+  );
+}
+
+/** A card heading with a blue glyph in front of it. */
+export function IconHeading({ icon, children }: { icon: IconName; children: ReactNode }) {
+  return (
+    <View style={styles.iconHeading}>
+      <Icon name={icon} color={colors.primary.main} />
+      <Text style={[typography.heading, styles.iconHeadingText]}>{children}</Text>
+    </View>
+  );
+}
 
 // ─── Text ────────────────────────────────────────────────────────────────────
 
@@ -150,10 +221,12 @@ export function Button({
 /** A text button for the navigation header. */
 export function HeaderLink({
   label,
+  icon,
   style,
   ...props
 }: Omit<PressableProps, 'children' | 'style'> & {
   label: string;
+  icon?: IconName;
   style?: StyleProp<ViewStyle>;
 }) {
   return (
@@ -163,7 +236,10 @@ export function HeaderLink({
       style={({ pressed }) => [styles.headerButton, pressed && styles.pressed, style]}
       {...props}
     >
-      <Text style={styles.headerLink}>{label}</Text>
+      <View style={styles.headerLinkRow}>
+        {icon ? <Icon name={icon} size={sizes.iconSmall} color={colors.primary.main} /> : null}
+        <Text style={styles.headerLink}>{label}</Text>
+      </View>
     </Pressable>
   );
 }
@@ -200,6 +276,13 @@ const TONE = {
   error: colors.error,
 } as const;
 
+const TONE_ICON: Record<Tone, IconName> = {
+  info: 'info',
+  success: 'check-circle',
+  warning: 'alert-triangle',
+  error: 'alert-circle',
+};
+
 /** A coloured notice: what is not coming, a failed refund, a form error. */
 export function Banner({
   tone,
@@ -216,12 +299,17 @@ export function Banner({
       accessibilityRole="alert"
       style={[styles.banner, { backgroundColor: palette.surface, borderLeftColor: palette.main }]}
     >
-      {title ? <Text style={[typography.label, { color: palette.dark }]}>{title}</Text> : null}
-      {typeof children === 'string' ? (
-        <Text style={{ color: palette.dark }}>{children}</Text>
-      ) : (
-        children
-      )}
+      <View style={styles.bannerIcon}>
+        <Icon name={TONE_ICON[tone]} size={sizes.iconSmall} color={palette.dark} />
+      </View>
+      <View style={styles.bannerBody}>
+        {title ? <Text style={[typography.label, { color: palette.dark }]}>{title}</Text> : null}
+        {typeof children === 'string' ? (
+          <Text style={{ color: palette.dark }}>{children}</Text>
+        ) : (
+          children
+        )}
+      </View>
     </View>
   );
 }
@@ -317,8 +405,13 @@ export function Divider() {
   return <View style={styles.divider} />;
 }
 
-export function EmptyState({ children }: { children: string }) {
-  return <Text style={styles.empty}>{children}</Text>;
+export function EmptyState({ children, icon = 'inbox' }: { children: string; icon?: IconName }) {
+  return (
+    <View style={styles.emptyBox}>
+      <Icon name={icon} size={sizes.iconTile} color={colors.text.disabled} />
+      <Text style={styles.empty}>{children}</Text>
+    </View>
+  );
 }
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
@@ -376,7 +469,30 @@ const styles = StyleSheet.create({
     gap: spacing[2],
   },
   cardPressed: { backgroundColor: colors.background.muted },
-  banner: { borderRadius: radius.md, borderLeftWidth: 4, padding: spacing[3], gap: spacing[1] },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    borderRadius: radius.md,
+    borderLeftWidth: 4,
+    padding: spacing[3],
+    gap: spacing[2],
+  },
+  bannerIcon: { paddingTop: 2 },
+  bannerBody: { flex: 1, gap: spacing[1] },
+  iconTile: {
+    width: sizes.iconTile,
+    height: sizes.iconTile,
+    borderRadius: radius.md,
+    backgroundColor: colors.primary.tint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
+  iconRowText: { flex: 1, gap: spacing[1] },
+  iconHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
+  iconHeadingText: { flex: 1 },
+  headerLinkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[1] },
+  emptyBox: { alignItems: 'center', gap: spacing[3], paddingVertical: spacing[8] },
   chip: {
     alignSelf: 'flex-start',
     borderRadius: radius.full,
@@ -409,7 +525,6 @@ const styles = StyleSheet.create({
   empty: {
     textAlign: 'center',
     color: colors.text.muted,
-    marginTop: spacing[8],
     fontSize: fontSize.md,
   },
 });

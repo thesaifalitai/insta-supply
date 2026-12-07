@@ -1,9 +1,9 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Text, typography } from '@/components/ui';
-import { colors, fontSize, radius, sizes, spacing } from '@/theme';
+import { Icon, Text, typography } from '@/components/ui';
+import { colors, radius, sizes, spacing } from '@/theme';
 
-/** Compact − n + control. Hides the minus and count when the quantity is zero. */
+/** Compact minus, count, plus control. Hides the minus and count when the quantity is zero. */
 export function QuantityStepper({
   label,
   quantity,
@@ -28,7 +28,7 @@ export function QuantityStepper({
             onPress={onRemove}
             style={({ pressed }) => [styles.button, styles.minus, pressed && styles.pressed]}
           >
-            <Text style={[styles.symbol, styles.minusSymbol]}>−</Text>
+            <Icon name="minus" color={colors.primary.dark} />
           </Pressable>
           <Text style={[typography.label, styles.count]}>{quantity}</Text>
         </>
@@ -47,7 +47,7 @@ export function QuantityStepper({
           !canAdd && styles.disabled,
         ]}
       >
-        <Text style={[styles.symbol, styles.plusSymbol]}>+</Text>
+        <Icon name="plus" color={colors.text.inverse} />
       </Pressable>
     </View>
   );
@@ -66,8 +66,5 @@ const styles = StyleSheet.create({
   plus: { backgroundColor: colors.primary.main },
   pressed: { opacity: 0.85 },
   disabled: { backgroundColor: colors.text.disabled },
-  symbol: { fontSize: fontSize.xl, fontWeight: '600' },
-  minusSymbol: { color: colors.primary.dark },
-  plusSymbol: { color: colors.text.inverse },
   count: { minWidth: sizes.stepperCountMinWidth, textAlign: 'center' },
 });

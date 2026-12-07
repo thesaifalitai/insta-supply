@@ -4,7 +4,14 @@
  */
 
 export const colors = {
-  primary: { main: '#2563EB', light: '#4F83F0', dark: '#1D4ED8', surface: '#F0F4FF' },
+  primary: {
+    main: '#2563EB',
+    light: '#4F83F0',
+    dark: '#1D4ED8',
+    surface: '#F0F4FF',
+    /** The brand blue at 12% on white, behind an icon tile's glyph. */
+    tint: '#E5ECFD',
+  },
   success: { main: '#10B981', dark: '#047857', surface: '#ECFDF5' },
   warning: { main: '#F59E0B', dark: '#B45309', surface: '#FFFBEB' },
   error: { main: '#EF4444', dark: '#B91C1C', surface: '#FEF2F2' },
@@ -54,6 +61,10 @@ export const sizes = {
   control: 48,
   logo: 64,
   headerLogo: 24,
+  icon: 20,
+  iconSmall: 16,
+  iconTile: 44,
+  iconGlyph: 22,
   stepper: 40,
   stepDot: 24,
   checkbox: 20,

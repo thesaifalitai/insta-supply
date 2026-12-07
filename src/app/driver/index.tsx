@@ -15,17 +15,19 @@ import {
 import { QueryState } from '@/components/query-state';
 import {
   Banner,
+  BrandTitle,
   Button,
   Card,
   Divider,
   EmptyState,
   Field,
   HeaderLink,
+  Icon,
+  IconHeading,
   Pill,
   StatusChip,
   Text,
   typography,
-  BrandTitle,
 } from '@/components/ui';
 import {
   type ActiveOrder,
@@ -52,7 +54,7 @@ export default function DriverHome() {
         options={{
           title: active.data ? 'Current order' : 'Jobs',
           headerTitle: () => <BrandTitle title={active.data ? 'Current order' : 'Jobs'} />,
-          headerLeft: () => <HeaderLink label="Sign out" onPress={signOut} />,
+          headerLeft: () => <HeaderLink label="Sign out" icon="log-out" onPress={signOut} />,
         }}
       />
       {!active.isSuccess ? (
@@ -147,7 +149,7 @@ function ActiveOrderView({ order, action }: { order: ActiveOrder; action: Action
         ))}
 
         <Card>
-          <Text style={typography.heading}>Deliver to</Text>
+          <IconHeading icon="map-pin">Deliver to</IconHeading>
           <Text style={typography.body}>{order.delivery_address}</Text>
           <Pressable
             accessibilityRole="link"
@@ -155,6 +157,7 @@ function ActiveOrderView({ order, action }: { order: ActiveOrder; action: Action
             style={({ pressed }) => [styles.callLink, pressed && styles.pressed]}
             onPress={() => Linking.openURL(`tel:${order.delivery_phone}`)}
           >
+            <Icon name="phone" size={sizes.iconSmall} color={colors.primary.main} />
             <Text style={typography.link}>Call {order.delivery_phone}</Text>
           </Pressable>
           {order.status === 'out_for_delivery' ? (
@@ -348,7 +351,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing[2],
   },
-  callLink: { minHeight: sizes.control, justifyContent: 'center', alignSelf: 'flex-start' },
+  callLink: {
+    minHeight: sizes.control,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+    alignSelf: 'flex-start',
+  },
   codeInput: {
     fontSize: fontSize['2xl'],
     fontFamily: fonts.bold,
