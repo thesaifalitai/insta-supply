@@ -56,3 +56,6 @@ DECISIONS_WORKSHEET.md
 DECISION_ANSWERS.md
 BUILD_PLAN_DRAFT.md
 .remember/
+
+# Local copy of the session export. It is sent separately and never committed.
+ai-session-export/
