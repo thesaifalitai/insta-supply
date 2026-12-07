@@ -8,6 +8,7 @@ import {
 
 const order: ReceiptOrder = {
   status: 'delivered',
+  paid_at: '2026-12-07T09:00:00Z',
   total_cents: 2800,
   delivery_fee_cents: 500,
   order_parts: [
@@ -51,6 +52,21 @@ describe('order receipt', () => {
     expect(r.refundedCents).toBe(1300);
     expect(r.pendingRefundCents).toBe(800);
     expect(r.netCents).toBe(1500);
+    expect(r.paid).toBe(true);
+  });
+
+  it('before payment shows the order total and that nothing was paid', () => {
+    const unpaid = { ...order, paid_at: null, refunds: [] };
+    for (const status of ['pending_payment', 'payment_failed', 'cancelled']) {
+      const r = receipt({ ...unpaid, status });
+      expect(r.paid).toBe(false);
+      expect(r.itemsCents).toBe(2300);
+      expect(r.deliveryFeeCents).toBe(500);
+      expect(r.totalCents).toBe(2800);
+      expect(r.chargedCents).toBe(0);
+      expect(r.refundedCents).toBe(0);
+      expect(r.netCents).toBe(0);
+    }
   });
 
   it('names the shop, items and refund in the banner', () => {

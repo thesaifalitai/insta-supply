@@ -193,7 +193,8 @@ inside a rolled-back transaction (57 of 57 pass), and so were the last two (34 o
   (`src/__tests__/receipt.test.ts`).
 
 The app turns this into the order screen: status steps, a banner for each part that is not
-coming, and a receipt grouped by shop with charged, refunded and paid totals
+coming, and a receipt grouped by shop with charged, refunded and paid totals. Before the
+payment is confirmed the receipt shows the order total and "You paid $0.00" instead
 (`src/features/order/receipt.ts`, covered by `src/__tests__/receipt.test.ts`).
 
 **After the review** (`05_review_decisions.test.sql`, 12 checks): a paid order cancelled

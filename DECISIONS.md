@@ -48,7 +48,8 @@ Draft for the engineer to rewrite in their own words before committing. Each lin
 
 ## What the customer sees
 - **Steps:** Paid → Waiting for shops (each shop Pending / Accepted / Rejected) → Driver assigned → Picking up (stop by stop) → Out for delivery (live map) → Delivered / Partially delivered.
-- **Payment method (Order details card):** "Not paid yet" while the order is unpaid (`pending_payment` or `payment_failed`). Once paid, the card brand and last 4 digits, e.g. "Visa •••• 4242", or the payment method type, or "Card" as the fallback. The Stripe webhook stores brand, last 4 and type on `payment_intent.succeeded`; full card details are never stored.
+- **Payment method (Order details card):** "Not paid yet" while the order is unpaid (`pending_payment` or `payment_failed`). "No payment taken" when it was cancelled before any payment. Once paid, the card brand and last 4 digits, e.g. "Visa •••• 4242", or the payment method type, or "Card" as the fallback. The Stripe webhook stores brand, last 4 and type on `payment_intent.succeeded`; full card details are never stored.
+- **Receipt before payment** (unpaid, payment failed, or cancelled before payment): Items, Delivery fee, Order total, then "You paid $0.00". No "Charged" or "Refunded" line until the payment is confirmed.
 - **When part isn't coming:** a push notification and an in-app banner naming the shop, the items and the refund. The receipt groups items by shop with Fulfilled or Cancelled/Refunded, the original charge, refunds, delivery fee and net amount paid.
 
 ## After the code review

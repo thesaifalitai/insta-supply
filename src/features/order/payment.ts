@@ -1,7 +1,8 @@
 /**
  * The "Payment method" line of the customer's order page (owner decision, 7 December 2026):
- * "Not paid yet" while the order is unpaid; once paid, the card brand and last 4 digits,
- * or the payment method's type, or "Card" when nothing more is known.
+ * "Not paid yet" while the order is unpaid; "No payment taken" when it was cancelled before
+ * any payment; once paid, the card brand and last 4 digits, or the payment method's type,
+ * or "Card" when nothing more is known.
  */
 export type PaymentMethod = {
   method_type: string;
@@ -48,8 +49,8 @@ export function paymentLine(order: {
   method: PaymentMethod | null;
 }): string | null {
   if (UNPAID.has(order.status)) return 'Not paid yet';
-  // Cancelled before any payment: there is no payment to describe.
-  if (!order.paid_at) return null;
+  // Cancelled before any payment: the customer gets it in writing that nothing was charged.
+  if (!order.paid_at) return order.status === 'cancelled' ? 'No payment taken' : null;
   const { method } = order;
   if (!method) return FALLBACK;
   if (method.method_type !== 'card') return typeName(method.method_type);

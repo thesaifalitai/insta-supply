@@ -17,7 +17,7 @@ export type ReceiptPart = {
 export type ReceiptOrder = {
   id?: string;
   status: string;
-  paid_at?: string | null;
+  paid_at: string | null;
   cancel_reason?: string | null;
   total_cents: number;
   delivery_fee_cents: number;
@@ -119,15 +119,21 @@ export function receipt(order: ReceiptOrder) {
   // Failed refunds never left; pending ones are on their way.
   const counted = order.refunds.filter((r) => r.status !== 'failed');
   const refundedCents = counted.reduce((s, r) => s + r.amount_cents, 0);
+  // Owner decision (7 December 2026): until the payment is confirmed nothing was charged,
+  // so the receipt shows what the order comes to and "You paid $0.00".
+  const paid = Boolean(order.paid_at);
   return {
     groups,
-    chargedCents: order.total_cents,
+    paid,
+    itemsCents: order.total_cents - order.delivery_fee_cents,
+    totalCents: order.total_cents,
+    chargedCents: paid ? order.total_cents : 0,
     deliveryFeeCents: order.delivery_fee_cents,
     refundedCents,
     pendingRefundCents: counted
       .filter((r) => r.status === 'pending')
       .reduce((s, r) => s + r.amount_cents, 0),
-    netCents: order.total_cents - refundedCents,
+    netCents: paid ? order.total_cents - refundedCents : 0,
     // Owner decision 1: a refund Stripe gave up on is shown as failed, never as refunded.
     failedRefundCents: order.refunds
       .filter((r) => r.status === 'failed')

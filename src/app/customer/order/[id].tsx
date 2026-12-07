@@ -229,14 +229,24 @@ export default function OrderScreen() {
       {claim.error ? <Banner tone="error">{claim.error.message}</Banner> : null}
 
       <Card>
-        <AmountRow label="Delivery fee" value={formatCents(r.deliveryFeeCents)} />
-        <AmountRow label="Charged" value={formatCents(r.chargedCents)} />
-        <AmountRow label="Refunded" value={`−${formatCents(r.refundedCents)}`} />
-        {r.pendingRefundCents > 0 ? (
-          <Text style={typography.caption}>
-            {formatCents(r.pendingRefundCents)} of that is on its way to your card.
-          </Text>
-        ) : null}
+        {r.paid ? (
+          <>
+            <AmountRow label="Delivery fee" value={formatCents(r.deliveryFeeCents)} />
+            <AmountRow label="Charged" value={formatCents(r.chargedCents)} />
+            <AmountRow label="Refunded" value={`−${formatCents(r.refundedCents)}`} />
+            {r.pendingRefundCents > 0 ? (
+              <Text style={typography.caption}>
+                {formatCents(r.pendingRefundCents)} of that is on its way to your card.
+              </Text>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <AmountRow label="Items" value={formatCents(r.itemsCents)} />
+            <AmountRow label="Delivery fee" value={formatCents(r.deliveryFeeCents)} />
+            <AmountRow label="Order total" value={formatCents(r.totalCents)} />
+          </>
+        )}
         <Divider />
         <AmountRow label="You paid" value={formatCents(r.netCents)} bold />
       </Card>

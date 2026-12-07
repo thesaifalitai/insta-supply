@@ -38,7 +38,12 @@ describe('payment method on the order page', () => {
       'Sepa debit',
     );
   });
-  it('says nothing for an order cancelled before it was paid', () => {
-    expect(paymentLine({ status: 'cancelled', paid_at: null, method: null })).toBeNull();
+  it('says "No payment taken" for an order cancelled before it was paid', () => {
+    expect(paymentLine({ status: 'cancelled', paid_at: null, method: null })).toBe(
+      'No payment taken',
+    );
+  });
+  it('still shows the card for an order cancelled after it was paid', () => {
+    expect(paymentLine({ ...paid, status: 'cancelled', method: visa })).toBe('Visa •••• 4242');
   });
 });
