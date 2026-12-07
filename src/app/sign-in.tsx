@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Banner, Button, Card, Field, Lockup, typography } from '@/components/ui';
+import { Banner, Button, Card, Field, Lockup, PasswordField, typography } from '@/components/ui';
 import { validateSignIn } from '@/features/auth/sign-in-schema';
 import { supabase } from '@/lib/supabase';
 import { fontSize, sizes, spacing } from '@/theme';
@@ -52,11 +52,10 @@ export default function SignIn() {
             value={email}
             onChangeText={setEmail}
           />
-          <Field
+          <PasswordField
             accessibilityLabel="Password"
             autoComplete="password"
             placeholder="Password"
-            secureTextEntry
             value={password}
             onChangeText={setPassword}
             onSubmitEditing={onSubmit}

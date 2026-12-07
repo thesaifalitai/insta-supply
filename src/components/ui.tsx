@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import type { ComponentProps, ReactNode } from 'react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -382,6 +382,24 @@ export function Field({ label, style, ...props }: TextInputProps & { label?: str
   );
 }
 
+/** A password input with a button at its end that shows or hides what was typed. */
+export function PasswordField({ style, ...props }: Omit<TextInputProps, 'secureTextEntry'>) {
+  const [shown, setShown] = useState(false);
+  return (
+    <View style={styles.passwordWrap}>
+      <Field secureTextEntry={!shown} style={[styles.passwordInput, style]} {...props} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={shown ? 'Hide password' : 'Show password'}
+        onPress={() => setShown((value) => !value)}
+        style={({ pressed }) => [styles.passwordToggle, pressed && styles.pressed]}
+      >
+        <Icon name={shown ? 'eye-off' : 'eye'} />
+      </Pressable>
+    </View>
+  );
+}
+
 /** A label and an amount on one line. */
 export function AmountRow({
   label,
@@ -513,6 +531,17 @@ const styles = StyleSheet.create({
     fontSize: fontSize.md,
     fontFamily: fonts.regular,
     color: colors.text.primary,
+  },
+  passwordWrap: { justifyContent: 'center' },
+  /** Room at the end of the input for the show or hide button. */
+  passwordInput: { paddingRight: sizes.control },
+  passwordToggle: {
+    position: 'absolute',
+    right: 0,
+    width: sizes.control,
+    height: sizes.control,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   divider: { height: 1, backgroundColor: colors.border.default, marginVertical: spacing[1] },
   amountRow: {

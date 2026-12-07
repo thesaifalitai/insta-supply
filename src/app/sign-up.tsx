@@ -3,7 +3,16 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Banner, Button, Card, Field, Lockup, Text, typography } from '@/components/ui';
+import {
+  Banner,
+  Button,
+  Card,
+  Field,
+  Lockup,
+  PasswordField,
+  Text,
+  typography,
+} from '@/components/ui';
 import { validateSignUp } from '@/features/auth/sign-up-schema';
 import { supabase } from '@/lib/supabase';
 import { fontSize, sizes, spacing } from '@/theme';
@@ -87,11 +96,10 @@ export default function SignUp() {
             value={email}
             onChangeText={setEmail}
           />
-          <Field
+          <PasswordField
             accessibilityLabel="Password"
             autoComplete="new-password"
             placeholder="Password (6+ characters)"
-            secureTextEntry
             value={password}
             onChangeText={setPassword}
             onSubmitEditing={onSubmit}
