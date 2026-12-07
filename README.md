@@ -11,10 +11,13 @@ Built for the InstaSupply developer build test with Expo (SDK 58) and Supabase.
 
 ## Test logins
 
-Android APK (EAS preview build): [download](https://expo.dev/artifacts/eas/gaVd4va7HdxOAk22t2v_GPynEQzjQdgouj0SLUnXkcs.apk).
-Installed on an Android 15 phone on 7 December 2026 and checked there as a customer: saved
+Android APK (EAS preview build): [download](https://expo.dev/artifacts/eas/cdbcVwhzwyLYzk9xdeeyo4Sp4VMOOxr91FgsiBcmHKo.apk).
+It talks to the live backend with Stripe in test mode. It was built on 7 December 2026 with the
+owner's decisions after the second review, and its bundle holds no secret key. It has not been
+opened on a phone yet. The build before it
+([download](https://expo.dev/artifacts/eas/gaVd4va7HdxOAk22t2v_GPynEQzjQdgouj0SLUnXkcs.apk))
+was installed on an Android 15 phone the same day and checked there as a customer: saved
 addresses, checkout with a saved or a new address, an unpaid and a cancelled order.
-It talks to the live backend with Stripe in test mode.
 
 All seven accounts use the password `InstaTest!2026`.
 
@@ -282,6 +285,10 @@ of the whole code base on 7 December 2026 found cases where a rule was not held.
 - **Card brand and last 4 digits on the order page** are kept by the Stripe webhook since
   7 December 2026. Orders paid before that read "Card". A payment made after that change has
   not been checked on the phone yet.
+- **The decisions after the second review** (the new banners and shop pills, the cart brought
+  in line with the catalog, "Confirming payment…", flags on a refusal at the door) are in the
+  linked APK but have not been checked on a phone yet. Their rules pass in the database tests
+  and their logic in the unit tests.
 - **Screenshots** were taken before the delivery address, order details and saved addresses
   were added, so the checkout and order screens in them are older than the app.
 - **Push notifications** are queued and sent through Expo; they reach a device only from the APK.
