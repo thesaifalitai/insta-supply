@@ -15,7 +15,10 @@ export type ReceiptPart = {
   order_items: ReceiptItem[];
 };
 export type ReceiptOrder = {
+  id?: string;
   status: string;
+  paid_at?: string | null;
+  cancel_reason?: string | null;
   total_cents: number;
   delivery_fee_cents: number;
   order_parts: ReceiptPart[];
@@ -23,6 +26,9 @@ export type ReceiptOrder = {
 };
 
 const DROPPED = new Set(['rejected', 'timed_out', 'pickup_failed', 'cancelled', 'needs_recovery']);
+// Parts the shop or pickup failed on. A part cancelled with the whole order gets the
+// order-level cancellation banner instead (owner decision 4).
+const SHOP_DROPPED = new Set(['rejected', 'timed_out', 'pickup_failed', 'needs_recovery']);
 
 export type Step = { label: string; state: 'done' | 'current' | 'todo' };
 
@@ -60,13 +66,29 @@ const lineCents = (i: ReceiptItem) => i.unit_price_cents * i.quantity;
 /** One banner per shop part that won't arrive, naming the items and the refund (Q21). */
 export function droppedBanners(order: ReceiptOrder): string[] {
   return order.order_parts
-    .filter((p) => DROPPED.has(p.status))
+    .filter((p) => SHOP_DROPPED.has(p.status))
     .map((p) => {
       const items = p.order_items.filter((i) => i.refunded);
       const cents = items.reduce((s, i) => s + lineCents(i), 0);
       const names = items.map((i) => `${i.quantity} × ${i.name}`).join(', ');
       return `${p.shops.name} can't supply ${names || 'your items'}. Refund: ${formatUsd(cents)}.`;
     });
+}
+
+/**
+ * Why the order was cancelled and what comes back (owner decision 4). Same wording as
+ * the push the server sends.
+ */
+export function cancelBanner(order: ReceiptOrder): string | null {
+  if (order.status !== 'cancelled') return null;
+  const reason = order.cancel_reason ?? 'Your order was cancelled';
+  if (!order.paid_at) return `${reason}. You were not charged.`;
+  const counted = order.refunds.filter((r) => r.status !== 'failed');
+  const cents = counted.reduce((s, r) => s + r.amount_cents, 0);
+  const fee = counted.some((r) => r.reason.startsWith('delivery fee'));
+  return `${reason}. Refund: ${formatUsd(cents)}${
+    fee ? ` (includes the ${formatUsd(order.delivery_fee_cents)} delivery fee)` : ''
+  }.`;
 }
 
 export type ReceiptGroup = {
@@ -106,6 +128,10 @@ export function receipt(order: ReceiptOrder) {
       .filter((r) => r.status === 'pending')
       .reduce((s, r) => s + r.amount_cents, 0),
     netCents: order.total_cents - refundedCents,
+    // Owner decision 1: a refund Stripe gave up on is shown as failed, never as refunded.
+    failedRefundCents: order.refunds
+      .filter((r) => r.status === 'failed')
+      .reduce((s, r) => s + r.amount_cents, 0),
   };
 }
 

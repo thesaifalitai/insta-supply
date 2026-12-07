@@ -1,4 +1,10 @@
-import { droppedBanners, orderSteps, receipt, type ReceiptOrder } from '@/features/order/receipt';
+import {
+  cancelBanner,
+  droppedBanners,
+  orderSteps,
+  receipt,
+  type ReceiptOrder,
+} from '@/features/order/receipt';
 
 const order: ReceiptOrder = {
   status: 'delivered',
@@ -60,5 +66,34 @@ describe('order receipt', () => {
       'Driver assigned',
     );
     expect(current({ ...order, status: 'awaiting_shops' })).toBe('Waiting for shops');
+  });
+
+  it('shows a failed refund as failed, never as refunded (owner decision 1)', () => {
+    const r = receipt(order);
+    expect(r.failedRefundCents).toBe(999);
+    expect(r.refundedCents).toBe(1300);
+  });
+
+  it('gives cancelled parts the order banner, not a shop banner (owner decision 4)', () => {
+    const cancelledOrder: ReceiptOrder = {
+      ...order,
+      status: 'cancelled',
+      paid_at: '2026-12-07T09:00:00Z',
+      cancel_reason: 'No driver took the order within 20 minutes',
+      order_parts: [{ ...order.order_parts[0], status: 'cancelled' }],
+      refunds: [
+        { amount_cents: 1500, reason: 'no driver available', status: 'pending' },
+        { amount_cents: 500, reason: 'delivery fee: no driver available', status: 'pending' },
+        { amount_cents: 700, reason: 'broken', status: 'failed' },
+      ],
+    };
+    expect(droppedBanners(cancelledOrder)).toEqual([]);
+    expect(cancelBanner(cancelledOrder)).toBe(
+      'No driver took the order within 20 minutes. Refund: $20.00 (includes the $5.00 delivery fee).',
+    );
+    expect(
+      cancelBanner({ ...cancelledOrder, paid_at: null, cancel_reason: 'You cancelled the order' }),
+    ).toBe('You cancelled the order. You were not charged.');
+    expect(cancelBanner(order)).toBeNull();
   });
 });

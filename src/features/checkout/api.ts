@@ -6,9 +6,10 @@ import type { CartLine } from '@/features/cart/cart';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase';
 
-import { type DeliveryInput, isCartChanged, toOrderItems } from './checkout';
+import { type DeliveryInput, isCartChanged, isUnpaidOrder, toOrderItems } from './checkout';
 
 export class CartChangedError extends Error {}
+export class UnpaidOrderError extends Error {}
 
 /** Creates a pending_payment order. The server re-prices the cart and rejects stale totals. */
 export async function placeOrder(lines: CartLine[], delivery: DeliveryInput, totalCents: number) {
@@ -20,6 +21,7 @@ export async function placeOrder(lines: CartLine[], delivery: DeliveryInput, tot
     p_expected_total_cents: totalCents,
   });
   if (isCartChanged(error)) throw new CartChangedError(error!.message);
+  if (isUnpaidOrder(error)) throw new UnpaidOrderError(error!.message);
   if (error) throw error;
   return z.uuid().parse(data);
 }
@@ -63,6 +65,8 @@ const OrderSchema = z.object({
   total_cents: z.number().int(),
   delivery_fee_cents: z.number().int(),
   delivered_at: z.string().nullable(),
+  paid_at: z.string().nullable(),
+  cancel_reason: z.string().nullable(),
   order_parts: z.array(
     z.object({
       id: z.uuid(),
@@ -88,7 +92,7 @@ const OrderSchema = z.object({
 });
 export type CustomerOrder = z.infer<typeof OrderSchema>;
 
-/** The customer's view of one order. Polls until Realtime tracking lands (step 10). */
+/** The customer's view of one order, polled every 5 seconds. */
 export function useOrder(orderId: string) {
   return useQuery({
     queryKey: ['order', orderId],
@@ -97,7 +101,7 @@ export function useOrder(orderId: string) {
       const { data, error } = await supabase
         .from('orders')
         .select(
-          'id, status, total_cents, delivery_fee_cents, delivered_at, ' +
+          'id, status, total_cents, delivery_fee_cents, delivered_at, paid_at, cancel_reason, ' +
             'order_parts(id, status, arrived_at, shops(name), ' +
             'order_items(id, name, quantity, unit_price_cents, refunded, flag)), ' +
             'claims(item_id, status), refunds(amount_cents, reason, status)',
@@ -107,6 +111,18 @@ export function useOrder(orderId: string) {
       if (error) throw error;
       return OrderSchema.parse(data);
     },
+  });
+}
+
+/** Cancel an order. The server allows it only until a driver is assigned (Q10). */
+export function useCancelOrder() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (orderId: string) => {
+      const { error } = await supabase.rpc('cancel_my_order', { p_order: orderId });
+      if (error) throw error;
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['order'] }),
   });
 }
 

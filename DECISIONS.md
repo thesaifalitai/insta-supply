@@ -42,3 +42,10 @@ Draft for the engineer to rewrite in their own words before committing. Each lin
 ## What the customer sees
 - **Steps:** Paid → Waiting for shops (each shop Pending / Accepted / Rejected) → Driver assigned → Picking up (stop by stop) → Out for delivery (live map) → Delivered / Partially delivered.
 - **When part isn't coming:** a push notification and an in-app banner naming the shop, the items and the refund. The receipt groups items by shop with Fulfilled or Cancelled/Refunded, the original charge, refunds, delivery fee and net amount paid.
+
+## After the code review
+- **Refund keeps failing at Stripe:** after 5 attempts it stops retrying and is flagged `failed` for the platform operator to resolve in Supabase/Stripe; the customer's receipt shows "Refund failed — contact support with your order ID" instead of counting it as refunded.
+- **Stock when a paid order is cancelled:** cancelled before handover (customer cancel or 20-minute driver timeout), items in pending or accepted parts that weren't marked unavailable go back into stock. Items a shop rejected, timed out on, marked unavailable, or already handed over are never restocked automatically.
+- **Payment that doesn't match its order, or has no order:** never marked paid; recorded in a `payment_anomalies` table for the operator to check and refund in Stripe; the webhook still answers 200 so Stripe stops retrying.
+- **Cancellations not caused by a shop:** no driver in 20 minutes, late payment after the stock hold, driver drop-out with no replacement, or customer cancellation: a push and an in-app banner give the reason and the exact refund, including the $5.00 fee when nothing was delivered.
+- **Unpaid orders:** one unpaid order per customer at a time; a new order is blocked until they pay for it or cancel it, which releases its stock.

@@ -101,6 +101,7 @@ Stripe ◄── Edge Functions: create-payment-intent, stripe-webhook, process-
 | `claims` | A customer's report of a missing or wrong item after delivery, and the shop's answer. |
 | `driver_locations` | The driver's last position. No one reads it directly; the customer gets it through a function while their order is on the way. |
 | `push_tokens`, `notifications` | Device tokens and the queue of pushes waiting to be sent. |
+| `payment_anomalies` | Stripe payments that could not be applied (wrong amount, or no matching order), kept for the operator to refund. Nobody else can read it. |
 
 Money is always whole cents in `integer` columns. Statuses are Postgres enums, so a typo
 can't create a new state.
@@ -117,12 +118,12 @@ can't create a new state.
 
 ## Proof: the four rules
 
-Each rule has its own pgTAP file in `supabase/tests/database/`. The tests run as the real
+Each rule has its own pgTAP file in `supabase/tests/database/`, plus one for the decisions made after the code review. The tests run as the real
 signed-in roles (customer, shop, driver), so row level security and the checks inside each
 function decide every result, the same way they do for the app. CI runs them on every push
 against a fresh database built from the migrations (`Database rules (pgTAP)` job; first run:
 Files=4, Tests=44, Result: PASS; 45 after the review fixes). They were
-also run against the hosted database inside a rolled-back transaction: 45 of 45 pass.
+also run against the hosted database inside a rolled-back transaction: 57 of 57 pass.
 
 **1. Nobody pays for something they do not receive** (`01_nobody_pays.test.sql`, 10 checks)
 - An item the shop marks unavailable, a part the shop rejects, and an item damaged at the door
@@ -150,11 +151,18 @@ also run against the hosted database inside a rolled-back transaction: 45 of 45 
   address; another driver sees nothing. Drivers never see pickup codes.
 - No one can write a table directly or read raw driver locations.
 
+**After the review** (`05_review_decisions.test.sql`, 12 checks): a paid order cancelled
+before handover puts back the stock still at the shop, but never items marked unavailable;
+cancellation pushes give the reason and the exact refund; a payment with the wrong amount, or
+for no order, is recorded and never marks an order paid; a second unpaid order is refused.
+
 **4. The customer always knows what is coming, what is not, and what they paid**
 (`04_customer_knows.test.sql`, 9 checks)
 - Reading as the customer: the order status, which shop is coming and which is not, exactly
   which items will not arrive and why, the charge, and every refund with its reason.
 - A push naming the dropped items and the refund is queued for them, and for no one else.
+- A refund Stripe gave up on is shown as "Refund failed — contact support with your order ID", never as refunded
+  (`src/__tests__/receipt.test.ts`).
 
 The app turns this into the order screen: status steps, a banner for each part that is not
 coming, and a receipt grouped by shop with charged, refunded and paid totals
@@ -170,9 +178,10 @@ coming, and a receipt grouped by shop with charged, refunded and paid totals
 - **Driver map tiles** need a Google Maps API key in `GOOGLE_MAPS_API_KEY`.
 - **Live updates use polling** every 5 seconds, not Supabase Realtime.
 - **Driver location is sent only while the app is open** (foreground), not in the background.
-- **Stock is not put back on the shelf** when a paid order is cancelled; held stock for unpaid
   orders is released.
 - **Leaked-password protection** in Supabase Auth needs a paid plan and is off.
 - **Real payouts to shops** are not built; the brief says they are not needed. The ledger is the
   record of what each shop is owed.
-- **Disputed claims** move to `needs_review` with no operator screen to settle them.
+- **No operator screen.** Disputed claims (`needs_review`), refunds Stripe gave up on (`refunds.status = 'failed'`), parts
+  needing recovery (`needs_recovery`) and unusable payments (`payment_anomalies`) are handled by the platform
+  operator in the Supabase and Stripe dashboards.

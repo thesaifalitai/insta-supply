@@ -4,9 +4,15 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import MapView, { Marker } from 'react-native-maps';
 
 import { QueryState } from '@/components/query-state';
-import { useCreateClaim, useOrder, useOrderDriver, usePayOrder } from '@/features/checkout/api';
+import {
+  useCancelOrder,
+  useCreateClaim,
+  useOrder,
+  useOrderDriver,
+  usePayOrder,
+} from '@/features/checkout/api';
 import { canClaim } from '@/features/checkout/claims';
-import { droppedBanners, orderSteps, receipt } from '@/features/order/receipt';
+import { cancelBanner, droppedBanners, orderSteps, receipt } from '@/features/order/receipt';
 import { formatCents } from '@/lib/money';
 
 /** Order tracking (Q19–Q21): steps, live driver, "not coming" banners, receipt and claims. */
@@ -18,6 +24,7 @@ export default function OrderScreen() {
   const driver = useOrderDriver(id, inProgress);
   const pay = usePayOrder();
   const claim = useCreateClaim();
+  const cancel = useCancelOrder();
   const [error, setError] = useState<string | null>(null);
 
   if (!order.data) {
@@ -27,6 +34,14 @@ export default function OrderScreen() {
   const unpaid = o.status === 'pending_payment' || o.status === 'payment_failed';
   const r = receipt(o);
   const claimedIds = o.claims.map((c) => c.item_id);
+  const cancelled = cancelBanner(o);
+  // The server decides; the button only shows while a cancel can succeed (Q10).
+  const canCancel = [
+    'pending_payment',
+    'payment_failed',
+    'awaiting_shops',
+    'awaiting_driver',
+  ].includes(o.status);
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -52,7 +67,14 @@ export default function OrderScreen() {
           </Pressable>
         </>
       ) : o.status === 'cancelled' ? (
-        <Text style={styles.status}>Cancelled</Text>
+        <>
+          <Text style={styles.status}>Cancelled</Text>
+          {cancelled ? (
+            <View accessibilityRole="alert" style={styles.banner}>
+              <Text>{cancelled}</Text>
+            </View>
+          ) : null}
+        </>
       ) : (
         <View style={styles.steps}>
           {orderSteps(o).map((s) => (
@@ -67,6 +89,34 @@ export default function OrderScreen() {
         </View>
       )}
       {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      {canCancel ? (
+        <Pressable
+          accessibilityRole="button"
+          style={styles.secondaryButton}
+          onPress={() =>
+            Alert.alert('Cancel this order?', undefined, [
+              { text: 'Keep it', style: 'cancel' },
+              {
+                text: 'Cancel order',
+                style: 'destructive',
+                onPress: () => cancel.mutate(id, { onError: (e: Error) => setError(e.message) }),
+              },
+            ])
+          }
+        >
+          <Text style={styles.secondaryButtonText}>Cancel order</Text>
+        </Pressable>
+      ) : null}
+
+      {r.failedRefundCents > 0 ? (
+        <View accessibilityRole="alert" style={styles.failed}>
+          <Text style={styles.title}>Refund failed — contact support with your order ID</Text>
+          <Text>
+            {formatCents(r.failedRefundCents)} could not be refunded. Order ID: {o.id}
+          </Text>
+        </View>
+      ) : null}
 
       {droppedBanners(o).map((b) => (
         <View key={b} accessibilityRole="alert" style={styles.banner}>
@@ -193,4 +243,13 @@ const styles = StyleSheet.create({
   button: { backgroundColor: '#208AEF', padding: 14, borderRadius: 8, alignItems: 'center' },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
   error: { color: '#b00020' },
+  failed: { backgroundColor: '#fdecea', borderRadius: 8, padding: 12, gap: 4 },
+  secondaryButton: {
+    borderWidth: 1,
+    borderColor: '#b00020',
+    padding: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  secondaryButtonText: { color: '#b00020', fontWeight: '600' },
 });

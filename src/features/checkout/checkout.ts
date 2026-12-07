@@ -27,3 +27,8 @@ export function toOrderItems(lines: CartLine[]) {
 export function isCartChanged(error: { hint?: string | null } | null | undefined): boolean {
   return error?.hint === 'cart_changed';
 }
+
+/** The server allows one unpaid order per customer (owner decision 5). */
+export function isUnpaidOrder(error: { hint?: string | null } | null | undefined): boolean {
+  return error?.hint === 'unpaid_order';
+}

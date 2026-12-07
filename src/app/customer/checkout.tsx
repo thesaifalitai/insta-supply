@@ -12,7 +12,12 @@ import {
 
 import { cartTotals } from '@/features/cart/cart';
 import { useCart } from '@/features/cart/cart-context';
-import { CartChangedError, placeOrder, usePayOrder } from '@/features/checkout/api';
+import {
+  CartChangedError,
+  placeOrder,
+  UnpaidOrderError,
+  usePayOrder,
+} from '@/features/checkout/api';
 import { validateDelivery } from '@/features/checkout/checkout';
 import { formatCents } from '@/lib/money';
 
@@ -41,7 +46,9 @@ export default function Checkout() {
       await pay(orderId).catch(() => 'cancelled');
       router.replace({ pathname: '/customer/order/[id]', params: { id: orderId } });
     } catch (e) {
-      if (e instanceof CartChangedError) {
+      if (e instanceof UnpaidOrderError) {
+        setError('You already have an unpaid order. Pay for it or cancel it in My orders first.');
+      } else if (e instanceof CartChangedError) {
         // Q11: prices or stock moved. Refresh the catalog and send them back to review.
         await queryClient.invalidateQueries({ queryKey: ['products'] });
         setError('Some prices or stock changed. Please review your cart and try again.');
