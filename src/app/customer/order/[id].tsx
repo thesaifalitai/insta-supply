@@ -41,8 +41,16 @@ export default function OrderScreen() {
   const cancel = useCancelOrder();
   const [error, setError] = useState<string | null>(null);
 
+  // Rendered while loading too, so the header never falls back to the route's file name.
+  const header = <Stack.Screen options={{ title: 'Order', headerRight: () => null }} />;
+
   if (!order.data) {
-    return <QueryState isPending={order.isPending} error={order.error} onRetry={order.refetch} />;
+    return (
+      <>
+        {header}
+        <QueryState isPending={order.isPending} error={order.error} onRetry={order.refetch} />
+      </>
+    );
   }
   const o = order.data;
   const unpaid = o.status === 'pending_payment' || o.status === 'payment_failed';
@@ -61,7 +69,7 @@ export default function OrderScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Stack.Screen options={{ title: 'Order', headerRight: () => null }} />
+      {header}
 
       {unpaid ? (
         <Card>
