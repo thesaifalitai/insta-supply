@@ -1,6 +1,7 @@
 -- The owner's decisions of 7 December 2026 after the second code review:
 --  1. a shop accepts without some items: the customer gets a push at once;
---  2. a driver drops out with items on board: the push says so, not "can't supply";
+--  2. a driver drops out with items on board: the push says so, not "can't supply",
+--     and when nothing is left the one "Order cancelled" push stands alone;
 --  3. a refusal at the door still refunds what the driver flagged wrong or damaged;
 --  5. a driver never sees a shop that rejected or timed out;
 --  6. a payment that lands after the customer cancelled is refunded in full, once.
@@ -103,13 +104,13 @@ select public.drop_job('aaaaaaaa-0000-4000-a000-000000000033');
 set constraints all immediate;
 set constraints all deferred;
 reset role;
-select is((select body from public.notifications
-            where order_id = 'aaaaaaaa-0000-4000-a000-000000000033' and title = 'Your driver dropped out'),
-  'The driver dropped out before delivering your items from Corner Pharmacy. Refund: $8.99.'
-    || ' The $5.00 delivery fee is refunded as well.',
-  'nothing left to deliver: the push also says the delivery fee comes back');
+select results_eq(
+  $$ select title, body from public.notifications where order_id = 'aaaaaaaa-0000-4000-a000-000000000033' $$,
+  $$ values ('Order cancelled', 'Your driver dropped out and nothing was left to collect.'
+               || ' Refund: $13.99 (includes the $5.00 delivery fee).') $$,
+  'nothing left to deliver: one "Order cancelled" push with the whole refund, no per-shop push on top');
 select is((select sum(amount_cents) from public.refunds where order_id = 'aaaaaaaa-0000-4000-a000-000000000033'),
-  1399::bigint, 'and the refunds are the items plus the fee');
+  1399::bigint, 'and that refund is the items plus the fee');
 select is((select count(*) from public.notifications
             where order_id in ('aaaaaaaa-0000-4000-a000-000000000032', 'aaaaaaaa-0000-4000-a000-000000000033')
               and (title like '%can''t supply%' or body like '%can''t supply%')),

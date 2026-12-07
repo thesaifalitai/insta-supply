@@ -258,9 +258,10 @@ of the whole code base on 7 December 2026 found cases where a rule was not held.
 (`09_owner_decisions_after_second_review.test.sql`, 22 checks):
 - A shop accepts without one item: one push names the shop, the item and the refund. When that
   shop later cannot hand over the rest, the second push counts only the rest.
-- A driver drops out with items on board: the push says the driver dropped out and what is
-  refunded, adds that the delivery fee comes back only when nothing is left to deliver, and
-  never reads "can't supply".
+- A driver drops out with items on board: while the rest of the order goes on, the push says
+  the driver dropped out and what is refunded, and never reads "can't supply". When nothing is
+  left to deliver, the only push is "Order cancelled" with the whole refund, the delivery fee
+  included.
 - Refused at the door: with nothing flagged, nothing is refunded. With one item flagged wrong,
   only that item is refunded and taken off its shop, and the fee is kept. With every collected
   item flagged, both are refunded and the fee too, and the damaged one is not taken off the

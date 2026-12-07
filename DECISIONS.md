@@ -60,8 +60,8 @@ Draft for the engineer to rewrite in their own words before committing. Each lin
 - **Unpaid orders:** one unpaid order per customer at a time; a new order is blocked until they pay for it or cancel it, which releases its stock.
 
 ## After the second code review
-- **Shop accepts but marks items unavailable:** a push at once and a warning banner on the order: "<Shop> can't supply <qty> × <item>. Refund: $X.XX."
-- **Driver drops out with items on board:** the push and banner say "The driver dropped out before delivering your items from <Shop>. Refund: $X.XX.", and that the $5.00 fee is refunded when nothing in the order was delivered. Never "can't supply".
+- **Shop accepts but marks items unavailable:** a push at once and a warning banner on the order: "<Shop> can't supply <qty> × <item>. Refund: $X.XX." If the whole order is cancelled later, only the cancellation banner with the full refund is shown; the receipt still shows the item struck through.
+- **Driver drops out with items on board:** while the rest of the order goes on, a push and a banner say "The driver dropped out before delivering your items from <Shop>. Refund: $X.XX." Never "can't supply". When nothing is left to deliver, the customer gets one "Order cancelled" push with the total refund, the $5.00 fee included, and no per-shop push on top; the banner then adds that the fee is refunded.
 - **Refused at the door with items flagged:** items flagged wrong or damaged are refunded (wrong comes off the shop's ledger, damaged does not). Good items and the fee are not refunded, unless every collected item was flagged: then the $5.00 fee is refunded too.
 - **Shop pill on the order:** Pending → Accepted → Picked up → Fulfilled / Partly refunded; "Cancelled / Refunded" for a dropped part; "Cancelled" when the order was cancelled before any payment.
 - **Driver and rejected shops:** a shop that rejected or timed out is hidden from the driver completely (its row, items and address), by Row Level Security and on the screen.
