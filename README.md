@@ -11,7 +11,8 @@ Built for the InstaSupply developer build test with Expo (SDK 58) and Supabase.
 
 ## Test logins
 
-Android APK (EAS preview build): [download](https://expo.dev/artifacts/eas/OocTxPFbgZeI3JSE3FdSD7RatA4q8osKybDnm6oNT-U.apk).
+Android APK (EAS preview build): [download](https://expo.dev/artifacts/eas/RoCoo4yN6ZKBWvlZd9nzWzhVDulH-OQ7HkXv9HvVNPA.apk).
+Installed on an Android 15 phone on 7 December 2026: it opens to the sign-in screen.
 It talks to the live backend with Stripe in test mode.
 
 All seven accounts use the password `InstaTest!2026`.
