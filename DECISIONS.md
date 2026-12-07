@@ -1,37 +1,32 @@
-# InstaSupply — Decisions
-
-Draft for the engineer to rewrite in their own words before committing. Each line: **decision**, *considered*, why.
+# InstaSupply — Product & Engineering Decisions
 
 ## Money
-- **Charging:** card charged in full when the customer taps Pay (Stripe test mode); anything dropped later is refunded through Stripe. *Considered:* holding the money and capturing after shops confirm. *Why:* keeps checkout simple across several shops, and refunds can happen more than once, at any stage.
-- **Shop rejects its part:** only that part is dropped and refunded; the other shops' parts are still delivered. *Considered:* cancelling the whole order. *Why:* the customer shouldn't lose items from shops that said yes.
-- **Shop has only some items:** shop accepts what it has, marks the rest unavailable, customer is refunded the difference automatically. *Considered:* all-or-nothing per shop; asking the customer to approve. *Why:* customer gets what's in stock without waiting.
-- **Payment fails or the app loses contact:** order starts as `pending_payment`; a failed payment can be retried; Stripe's webhook decides when an order is paid, and the app catches up when it reconnects. *Why:* a dropped phone connection never loses a paid order.
-- **Delivery fee:** one flat fee of $5.00 USD per order (all prices in USD, stored as cents), kept if at least one shop delivers, refunded in full only if every shop drops. *Considered:* a fee per shop. *Why:* the driver still makes the trip.
+- **Charging:** Charge the full total in USD cents when the customer taps Pay (Stripe test mode), then issue refunds through Stripe for anything dropped later. *Considered:* authorization hold at checkout and manual capture after shops respond. *Why:* standard Stripe manual capture only allows a single capture, whereas a multi-shop order can trigger refunds at acceptance, pickup, delivery, or during 24-hour claims.
+- **Payment confirmation:** Orders start as `pending_payment`; only Stripe's verified webhook moves an order to paid, and failed payments can be retried. While the webhook is in flight, the screen shows "Confirming payment…" for up to 30 seconds. *Why:* a dropped phone signal never loses a paid order.
+- **Unpaid order limit:** One active unpaid order per customer at a time; creating a second is blocked until they pay or cancel. *Why:* stops a single user from locking all shop stock without paying.
+- **Delivery fee:** Flat $5.00 per order, refunded only if nothing is delivered. *Considered:* charging a separate fee per shop. *Why:* one driver still makes the delivery trip even when one shop drops out.
+- **Mismatched or late payments:** Payments with the wrong amount or no matching order are logged in `payment_anomalies` for manual Stripe refund and never mark an order paid. A payment arriving after the 10-minute stock hold (when items are gone) or after the customer cancelled is auto-cancelled and refunded in full, keeping the customer's reason.
+- **Failed Stripe refunds:** After 5 failed attempts, retries stop and the row stays marked `failed` for the operator; the receipt tells the customer "Refund failed — contact support with your order ID" rather than pretending it was refunded.
 
-## What each shop is owed
-- **When a shop is owed:** at confirmed handover to the driver, recorded as an entry that is never edited, only added to. *Considered:* owed at acceptance, reversed later. *Why:* a shop is credited only once goods leave the shop.
-- **What "handed over" means:** the driver enters a 4-digit code shown on the shop's screen. *Considered:* the driver tapping "picked up" alone. *Why:* both sides must take part, so neither can claim a handover alone.
-- **Missing, damaged or refused items:** missing items the shop got wrong are taken off what the shop is owed; damage in transit, or a customer refusing good items, still pays the shop in full. *Why:* shops answer for packing, not for transit or no-shows. The driver can flag wrong or damaged items at the door; the customer can report missing or wrong items in the app for up to 24 hours after delivery.
+## Shops
+- **Rejections & partial stock:** If a shop rejects, only its part is dropped and refunded. If a shop only has some items, it accepts what it has, marks missing items unavailable, and refunds the rest immediately with a push and banner. *Considered:* cancelling the whole order or waiting for customer approval. *Why:* customers keep everything in stock without extra delays.
+- **Shop timeout:** Parts unanswered after 10 minutes auto-expire and refund while the remaining shops continue.
+- **When a shop is owed:** Credited at driver handover in an append-only `ledger_entries` table (updates and deletes are blocked even for the DB owner). *Considered:* crediting on acceptance and reversing later. *Why:* a shop should only earn credit once goods actually leave the store.
+- **Handover verification:** The driver enters a 4-digit pickup code shown on the shop's screen (locked and failed on the 5th wrong guess). *Considered:* a single-sided "Picked up" button. *Why:* requiring both sides prevents false handovers, and 5 tries stops brute-forcing.
+- **Adjustments & 24-hour claims:** Wrong items at the door and confirmed missing-item claims debit the shop's ledger; transit damage or refusal of good items leaves the shop paid. Customers have 24 hours after delivery to report missing or wrong items: the shop confirms (or auto-confirms after 24 hours) for a refund and debit, or disputes to `needs_review` for the operator.
 
-## Orders and shops
-- **Shop doesn't answer:** after 10 minutes its part expires, is refunded, and the rest continues. *Why:* enough time to check stock without stalling the order.
-- **Customer cancels:** full refund until a driver is assigned; blocked after that. *Considered:* cancel until first shop accepts. *Why:* once a driver is on the way, cancelling wastes the trip and packed goods.
-- **Price or stock changes:** the server re-checks live prices and stock at checkout; if anything changed, payment stops and the customer confirms the new cart. *Why:* totals from the phone are never trusted.
+## Orders and stock
+- **Last-unit race:** Stock is reserved atomically in Postgres at Pay before creating the PaymentIntent, and released on payment failure or after 10 unpaid minutes. *Why:* prevents charging two customers for the same final unit.
+- **Checkout staleness:** The server re-prices and re-checks stock at checkout; if anything changed, payment stops, the local cart updates to live prices/stock, and the customer reviews the changes before paying. *Why:* client totals are never trusted.
+- **Cancellation & restocking:** Customers can cancel for a full refund until a driver is assigned, and are blocked after. *Considered:* locking cancellation once the first shop accepts. *Why:* once a driver starts driving to shops, cancelling wastes the trip. Unpicked items from accepted or pending parts go back into stock on a pre-handover cancel; unavailable or rejected items never restock automatically.
 
-## Drivers and delivery
-- **Getting a driver:** once every shop has answered and at least one accepted, the job goes to online drivers; the first to accept gets it (enforced in the database). *Considered:* auto-assigning the nearest driver. *Why:* no trips to shops that said no, and no double assignment.
-- **No driver:** after 20 minutes waiting, the order is cancelled and fully refunded. *Why:* the customer isn't left waiting forever.
-- **Part not ready at the shop:** the driver waits up to 5 minutes, then marks the pickup failed; that part is refunded and the driver moves on. *Why:* one slow shop doesn't hold up the rest.
-- **Driver drops out mid-route:** parts not yet collected go back to the job board for another driver (or are refunded); items already with the driver are flagged for manual recovery and refunded; shops stay paid. *Why:* avoids driver-to-driver handoffs in the app. There is no admin login: those parts are marked `needs_recovery` in the database and the platform operator resolves them from the Supabase dashboard, so the app keeps exactly three roles.
-- **Customer absent or refuses:** the driver waits 5 minutes and tries to make contact; a no-show or refusal of good items means delivery failed, with no refund and shops paid; wrong or damaged items are refunded. *Why:* shops and drivers don't carry the cost of no-shows.
+## Drivers
+- **Job assignment:** Once every shop responds and at least one accepts, the job appears on the open board; the first driver to claim it gets it atomically in Postgres (max one active order per driver). *Considered:* auto-assigning by distance. *Why:* avoids sending drivers to rejecting shops and eliminates double-claims.
+- **Timeouts:** Orders unclaimed after 20 minutes auto-cancel with a full refund. At a shop, a driver waits 5 minutes before marking `pickup_failed` (refunding that part and continuing).
+- **Driver drop-out:** Uncollected parts return to the board with a new 20-minute deadline (cancelled and refunded with the fee if nobody claims them and nothing was delivered); items already collected are refunded, flagged `needs_recovery` for the operator in Supabase, and shops stay paid. *Why:* avoids driver-to-driver physical handoffs and a fourth admin login.
+- **Door refusal or no-show:** After a 5-minute wait, `delivery_failed` leaves good items unrefunded and shops paid. Any item flagged wrong or damaged at the door is still refunded (wrong debits the shop; damaged does not), and the fee is refunded only if every collected item was flagged.
 
-## Who sees what
-- **Shops:** only their own part (items, quantities, order ID, customer first name or initial, pickup code); never the address, phone, email, payment or other shops' items.
-- **Drivers:** before accepting, shop names and areas, number of stops, drop-off area; from accepting until delivery, shop addresses, item lists, customer address and phone; after delivery, address and phone hidden.
-- **Customers:** shop names, items and each shop's status; from driver assignment to delivery, the driver's first name and live location.
-*Why:* each person sees only what they need, and only while they need it. Enforced with Row Level Security in the database.
-
-## What the customer sees
-- **Steps:** Paid → Waiting for shops (each shop Pending / Accepted / Rejected) → Driver assigned → Picking up (stop by stop) → Out for delivery (live map) → Delivered / Partially delivered.
-- **When part isn't coming:** a push notification and an in-app banner naming the shop, the items and the refund. The receipt groups items by shop with Fulfilled or Cancelled/Refunded, the original charge, refunds, delivery fee and net amount paid.
+## Visibility (Row Level Security) & Customer Updates
+- **Accounts & addresses:** Public sign-up always assigns the customer role; shop and driver accounts are operator-provisioned for vetting. Customers can save up to 5 addresses (`addresses`, owner-only RLS); orders store an immutable snapshot of address, notes, and phone.
+- **Role isolation:** Shops see only their own paid parts and pickup code—never customer address, phone, or other shops. Drivers see only neighbourhood before claiming, active shop/customer details while delivering (never rejected/timed-out shops), and nothing after delivery. Customers see shop statuses and live driver location only while the trip is active.
+- **Tracking, banners & receipt:** Six clear steps (`Paid` to `Delivered` / `Partially delivered`), per-shop status pills (`Pending`, `Accepted`, `Picked up`, `Fulfilled` / `Partly refunded`, `Cancelled / Refunded`, `Cancelled`), explicit push + banner alerts for every drop or cancellation, and a grouped receipt showing `Items`/`Order total`/`You paid $0.00` before payment, or `Charged`, `Refunded`, `You paid`, and safe payment metadata (`Not paid yet`, `No payment taken`, or card brand + last 4 digits) once paid.
