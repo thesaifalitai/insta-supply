@@ -16,9 +16,10 @@ It talks to the live backend with Stripe in test mode. It was built on 7 Decembe
 owner's decisions after the second review, and its bundle holds no secret key. Installed on an
 Android 15 phone the same day: it opens with an empty crash log, and as a customer the order
 list, an unpaid order, an order cancelled after payment and an order cancelled before payment
-(shop pill "Cancelled", "You paid $0.00", "No payment taken") read as they should. The build
-before it was checked on the same phone for saved addresses and checkout with a saved or a
-new address.
+(shop pill "Cancelled", "You paid $0.00", "No payment taken") read as they should. A $5.79
+order paid from it with Stripe's test card showed as paid, with the shop pill "Pending",
+"You paid $5.79" and "Visa •••• 4242". The build before it was checked on the same phone for
+saved addresses and checkout with a saved or a new address.
 
 All seven accounts use the password `InstaTest!2026`.
 
@@ -279,16 +280,17 @@ of the whole code base on 7 December 2026 found cases where a rule was not held.
 
 ## What is not finished
 
-- **Paying on a phone was tried once.** On 7 December 2026, on an Android 15 phone, Stripe's
-  card sheet opened in test mode from the APK, the test card was accepted and the order showed
-  as paid with its receipt. The rest of the money path (webhook, partial refunds that Stripe
-  confirmed, the shop's ledger) has run against the live backend from the web build (see
-  [Screenshots](#screenshots)), not yet end to end on the phone.
+- **Paying on a phone was checked up to "paid".** On 7 December 2026, on an Android 15 phone,
+  Stripe's card sheet opened in test mode from the APK, the test card was accepted, the
+  webhook marked the order paid and the order page showed the receipt and the card. The rest
+  of the money path (partial refunds that Stripe confirmed, the shop's ledger) has run against
+  the live backend from the web build (see [Screenshots](#screenshots)), not yet end to end
+  on the phone.
 - **Card brand and last 4 digits on the order page** are kept by the Stripe webhook since
-  7 December 2026. Orders paid before that read "Card". A payment made after that change has
-  not been checked on the phone yet.
+  7 December 2026. An order paid on the phone after that change reads "Visa •••• 4242".
+  Orders paid before it read "Card".
 - **The decisions after the second review** are in the linked APK. On the phone only the
-  "Cancelled" shop pill has been seen. The banners for an unavailable item and for a driver
+  "Cancelled" and "Pending" shop pills have been seen. The banners for an unavailable item and for a driver
   who dropped out, the "Picked up" pill, the cart brought in line with the catalog,
   "Confirming payment…" and flags on a refusal at the door need a live order, a payment or
   another role, and have not been walked through on a phone. Their rules pass in the database
