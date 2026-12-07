@@ -163,6 +163,12 @@ export default function OrderScreen() {
         </Card>
       ) : null}
 
+      <Card>
+        <IconHeading icon="map-pin">Deliver to</IconHeading>
+        <Text style={typography.body}>{o.delivery_address}</Text>
+        <Text style={typography.muted}>{o.delivery_area}</Text>
+      </Card>
+
       <Text style={[typography.heading, styles.section]}>Receipt</Text>
       {r.groups.map((g, gi) => {
         const part = o.order_parts[gi];

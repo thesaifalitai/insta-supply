@@ -67,6 +67,8 @@ const OrderSchema = z.object({
   delivered_at: z.string().nullable(),
   paid_at: z.string().nullable(),
   cancel_reason: z.string().nullable(),
+  delivery_address: z.string(),
+  delivery_area: z.string(),
   order_parts: z.array(
     z.object({
       id: z.uuid(),
@@ -102,6 +104,7 @@ export function useOrder(orderId: string) {
         .from('orders')
         .select(
           'id, status, total_cents, delivery_fee_cents, delivered_at, paid_at, cancel_reason, ' +
+            'delivery_address, delivery_area, ' +
             'order_parts(id, status, arrived_at, shops(name), ' +
             'order_items(id, name, quantity, unit_price_cents, refunded, flag)), ' +
             'claims(item_id, status), refunds(amount_cents, reason, status)',
