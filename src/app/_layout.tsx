@@ -11,6 +11,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { stackOptions } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
@@ -28,6 +29,7 @@ const queryClient = new QueryClient();
 function RootNavigator() {
   const { loading, session, profile } = useAuth();
   usePushRegistration(Boolean(session));
+  const insets = useSafeAreaInsets();
   // If the font fails to load the app still opens, in the system font.
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -46,7 +48,13 @@ function RootNavigator() {
 
   const role = profile?.role;
   return (
-    <Stack screenOptions={stackOptions}>
+    <Stack
+      screenOptions={{
+        ...stackOptions,
+        // Every screen ends above the phone's navigation bar instead of running under it.
+        contentStyle: [stackOptions.contentStyle, { paddingBottom: insets.bottom }],
+      }}
+    >
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', headerShown: false }} />
         <Stack.Screen name="sign-up" options={{ title: 'Create account', headerShown: false }} />

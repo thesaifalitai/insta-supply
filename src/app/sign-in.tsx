@@ -14,11 +14,8 @@ export default function SignIn() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const insets = useSafeAreaInsets();
-  // No header on this screen, so the content keeps clear of the status and navigation bars itself.
-  const safeArea = {
-    paddingTop: insets.top + spacing[6],
-    paddingBottom: insets.bottom + spacing[6],
-  };
+  // No header on this screen, so the content keeps clear of the status bar itself.
+  const safeArea = { paddingTop: insets.top + spacing[6] };
 
   async function onSubmit() {
     const input = { email: email.trim(), password };
