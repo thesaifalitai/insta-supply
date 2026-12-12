@@ -1,9 +1,9 @@
-<p align="center"><img src="docs/logo.png" alt="InstaSupply" width="320"></p>
+<p align="center"><img src="docs/logo.png" alt="QuickDrop" width="320"></p>
 
-# InstaSupply
+# QuickDrop
 
 A local marketplace app: many independent shops, one cart, one payment, one driver.
-Built for the InstaSupply developer build test with Expo (SDK 58) and Supabase.
+Built for a developer build test with Expo (SDK 58) and Supabase.
 
 - Product decisions: [DECISIONS.md](DECISIONS.md)
 - Proof that the four "must always be true" rules hold: [below](#proof-the-four-rules)
@@ -25,9 +25,9 @@ All seven accounts use the password `InstaTest!2026`.
 
 | Role | Email |
 | --- | --- |
-| Customer | customer1@instasupply.test, customer2@instasupply.test |
-| Shop | grocer@instasupply.test, pharmacy@instasupply.test, petshop@instasupply.test |
-| Driver | driver1@instasupply.test, driver2@instasupply.test |
+| Customer | customer1@quickdrop.test, customer2@quickdrop.test |
+| Shop | grocer@quickdrop.test, pharmacy@quickdrop.test, petshop@quickdrop.test |
+| Driver | driver1@quickdrop.test, driver2@quickdrop.test |
 
 Anyone can also sign up in the app; a new account is always a customer.
 Stripe is in test mode: pay with card `4242 4242 4242 4242`, any future date, any CVC.
@@ -35,7 +35,7 @@ Stripe is in test mode: pay with card `4242 4242 4242 4242`, any future date, an
 ## Screenshots
 
 One real order, start to finish, against the live backend
-([all screenshots](docs/screenshots), [2-minute recording](docs/walkthrough.mp4)): customer 1 orders from Green Grocer and Corner Pharmacy
+([all screenshots](docs/screenshots)): customer 1 orders from Green Grocer and Corner Pharmacy
 and pays with Stripe's test card; the webhook marks the order paid; the grocer accepts with one
 item unavailable and the pharmacy rejects; driver 1 claims the job, enters the grocer's pickup
 code and delivers; the customer's receipt shows both refunds, which Stripe confirmed. The
@@ -47,7 +47,6 @@ orders, one credit each).
 | ![Cart from two shops](docs/screenshots/04-customer-cart-two-shops.png) | ![Part to answer](docs/screenshots/08-shop-new-part.png) | ![Job board](docs/screenshots/13-driver-job-board.png) |
 | ![Out for delivery](docs/screenshots/16-customer-out-for-delivery.png) | ![Pickup code](docs/screenshots/10-shop-pickup-code.png) | ![Pickup code entry](docs/screenshots/15-driver-enter-pickup-code.png) |
 | ![Receipt](docs/screenshots/18-customer-receipt.png) | ![Money and ledger](docs/screenshots/21-shop-money-ledger.png) | ![At the door](docs/screenshots/17-driver-at-door.png) |
-| ![Side menu](docs/screenshots/22-customer-side-menu.png) | ![Shop side menu](docs/screenshots/23-shop-side-menu.png) | ![Driver side menu](docs/screenshots/24-driver-side-menu.png) |
 
 These were captured from a phone-sized web build of the same code. The two Android-only
 parts are swapped for placeholders there: the map (a grey box) and Stripe's card sheet (the same
@@ -295,6 +294,9 @@ of the whole code base on 7 December 2026 found cases where a rule was not held.
   "Confirming payment…" and flags on a refusal at the door need a live order, a payment or
   another role, and have not been walked through on a phone. Their rules pass in the database
   tests and their logic in the unit tests.
+- **Screenshots of the sign-in screen and the side menus, and the screen recording,** were
+  removed when the project was renamed to QuickDrop on 12 December 2026, because they showed
+  the old name. They have not been retaken.
 - **Screenshots** were taken before the delivery address, order details and saved addresses
   were added, so the checkout and order screens in them are older than the app.
 - **Push notifications** are queued and sent through Expo; they reach a device only from the APK.

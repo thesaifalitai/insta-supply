@@ -16,11 +16,11 @@ export default function NoAccess() {
   const { profileError, retryProfile } = useAuth();
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: profileError ? 'InstaSupply' : 'No access' }} />
+      <Stack.Screen options={{ title: profileError ? 'QuickDrop' : 'No access' }} />
       {profileError ? (
         <QueryState isPending={false} error={profileError} onRetry={retryProfile} />
       ) : (
-        <Banner tone="warning">This account has no role in InstaSupply yet.</Banner>
+        <Banner tone="warning">This account has no role in QuickDrop yet.</Banner>
       )}
       <RoleHome title="" />
     </View>

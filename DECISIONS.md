@@ -1,4 +1,4 @@
-# InstaSupply — Product & Engineering Decisions
+# QuickDrop — Product & Engineering Decisions
 
 ## Money
 - **Charging:** Charge the full total in USD cents when the customer taps Pay (Stripe test mode), then issue refunds through Stripe for anything dropped later. *Considered:* authorization hold at checkout and manual capture after shops respond. *Why:* standard Stripe manual capture only allows a single capture, whereas a multi-shop order can trigger refunds at acceptance, pickup, delivery, or during 24-hour claims.

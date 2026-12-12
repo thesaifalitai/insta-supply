@@ -171,7 +171,7 @@ export function SideMenu({ open, onClose }: { open: boolean; onClose: () => void
           </View>
 
           <View style={styles.footer}>
-            <Text style={styles.appName}>InstaSupply</Text>
+            <Text style={styles.appName}>QuickDrop</Text>
             <Text style={styles.sub}>Version {Constants.expoConfig?.version ?? ''}</Text>
             <Pressable
               accessibilityRole="button"

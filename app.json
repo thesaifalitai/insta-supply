@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "InstaSupply",
-    "slug": "insta-supply",
+    "name": "QuickDrop",
+    "slug": "quickdrop",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "instasupply",
+    "scheme": "quickdrop",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/images/icon.png",
-      "bundleIdentifier": "com.thesaifalitai.instasupply"
+      "bundleIdentifier": "com.thesaifalitai.quickdrop"
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +19,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.thesaifalitai.instasupply"
+      "package": "com.thesaifalitai.quickdrop"
     },
     "plugins": [
       "expo-router",
@@ -41,7 +41,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "InstaSupply shares your location with the customer while you deliver their order."
+          "locationWhenInUsePermission": "QuickDrop shares your location with the customer while you deliver their order."
         }
       ],
       [

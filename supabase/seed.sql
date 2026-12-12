@@ -11,13 +11,13 @@ declare
 begin
   for u in
     select * from (values
-      ('00000000-0000-4000-a000-000000000c01'::uuid, 'customer1@instasupply.test', 'customer', 'Casey Customer'),
-      ('00000000-0000-4000-a000-000000000c02'::uuid, 'customer2@instasupply.test', 'customer', 'Chris Customer'),
-      ('00000000-0000-4000-a000-000000000501'::uuid, 'grocer@instasupply.test',    'shop',     'Green Grocer'),
-      ('00000000-0000-4000-a000-000000000502'::uuid, 'pharmacy@instasupply.test',  'shop',     'Corner Pharmacy'),
-      ('00000000-0000-4000-a000-000000000503'::uuid, 'petshop@instasupply.test',   'shop',     'Paws Pet Shop'),
-      ('00000000-0000-4000-a000-000000000d01'::uuid, 'driver1@instasupply.test',   'driver',   'Dana Driver'),
-      ('00000000-0000-4000-a000-000000000d02'::uuid, 'driver2@instasupply.test',   'driver',   'Drew Driver')
+      ('00000000-0000-4000-a000-000000000c01'::uuid, 'customer1@quickdrop.test', 'customer', 'Casey Customer'),
+      ('00000000-0000-4000-a000-000000000c02'::uuid, 'customer2@quickdrop.test', 'customer', 'Chris Customer'),
+      ('00000000-0000-4000-a000-000000000501'::uuid, 'grocer@quickdrop.test',    'shop',     'Green Grocer'),
+      ('00000000-0000-4000-a000-000000000502'::uuid, 'pharmacy@quickdrop.test',  'shop',     'Corner Pharmacy'),
+      ('00000000-0000-4000-a000-000000000503'::uuid, 'petshop@quickdrop.test',   'shop',     'Paws Pet Shop'),
+      ('00000000-0000-4000-a000-000000000d01'::uuid, 'driver1@quickdrop.test',   'driver',   'Dana Driver'),
+      ('00000000-0000-4000-a000-000000000d02'::uuid, 'driver2@quickdrop.test',   'driver',   'Drew Driver')
     ) as t(id, email, role, full_name)
   loop
     insert into auth.users (

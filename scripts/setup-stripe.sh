@@ -21,7 +21,7 @@ RESPONSE=$(curl -sS https://api.stripe.com/v1/webhook_endpoints -u "${SK}:" \
   -d url="$WEBHOOK_URL" \
   -d "enabled_events[]=payment_intent.succeeded" \
   -d "enabled_events[]=payment_intent.payment_failed" \
-  -d description="InstaSupply order payments")
+  -d description="QuickDrop order payments")
 WHSEC=$(printf '%s' "$RESPONSE" | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("secret",""))')
 if [[ "$WHSEC" != whsec_* ]]; then
   echo "Stripe refused the webhook:"

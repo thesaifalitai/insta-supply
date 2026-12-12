@@ -146,12 +146,12 @@ export function Lockup() {
     <View
       accessible
       accessibilityRole="header"
-      accessibilityLabel="InstaSupply"
+      accessibilityLabel="QuickDrop"
       style={styles.lockup}
     >
       <Logo size={sizes.logo} />
       <Text style={styles.wordmark}>
-        Insta<Text style={[styles.wordmark, styles.wordmarkAccent]}>Supply</Text>
+        Quick<Text style={[styles.wordmark, styles.wordmarkAccent]}>Drop</Text>
       </Text>
     </View>
   );

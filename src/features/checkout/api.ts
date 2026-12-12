@@ -59,7 +59,7 @@ export function usePayOrder() {
     }
     const { client_secret } = z.object({ client_secret: z.string() }).parse(data);
     const init = await initPaymentSheet({
-      merchantDisplayName: 'InstaSupply',
+      merchantDisplayName: 'QuickDrop',
       paymentIntentClientSecret: client_secret,
     });
     if (init.error) throw new Error(init.error.message);
