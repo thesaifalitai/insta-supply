@@ -12,7 +12,9 @@ Built for a developer build test with Expo (SDK 58) and Supabase.
 ## Test logins
 
 Android APK (EAS preview build): [download](https://expo.dev/artifacts/eas/cdbcVwhzwyLYzk9xdeeyo4Sp4VMOOxr91FgsiBcmHKo.apk).
-It talks to the live backend with Stripe in test mode. It was built on 7 December 2026 with the
+It talks to the live backend with Stripe in test mode. It was built before the project was renamed to
+QuickDrop on 12 December 2026, so it still shows the earlier app name; a build under the new
+name and package id has not been made yet. The logins below work in it. It was built on 7 December 2026 with the
 owner's decisions after the second review, and its bundle holds no secret key. Installed on an
 Android 15 phone the same day: it opens with an empty crash log, and as a customer the order
 list, an unpaid order, an order cancelled after payment and an order cancelled before payment
